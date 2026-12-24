@@ -3,7 +3,7 @@ import type { Bullet, GameState, SimEvent, Soldier } from '../sim/types';
 import type { Assets } from './assets';
 import { context } from './assets';
 import { Camera, fitView, type View } from './camera';
-import { disc } from './draw-utils';
+import { crosshair, disc } from './draw-utils';
 import { ease, rays } from './eclipse';
 import { drawText, textWidth, tint } from './font';
 import { Hud } from './hud';
@@ -44,6 +44,8 @@ export interface Frame {
   snap?: boolean;
   /** Animación de fin de partida en curso. */
   win?: { t: number; champion: number };
+  /** Mira del mouse capturado, en píxeles de la vista. */
+  cursor?: { x: number; y: number };
 }
 
 /** Momento en que el ganador se mueve a un lado y entra la tabla. */
@@ -147,6 +149,7 @@ export class Renderer {
     this.hud.draw(g, assets, view, state.soldiers[f.playerId]!);
     if (f.board) drawBoard(g, assets, view, state, f.names, f.playerId);
     else drawSmallScore(g, assets, state, f.names, f.playerId);
+    if (f.cursor) crosshair(g, f.cursor.x, f.cursor.y);
   }
 
   /** Borde de la colina del color de quien suma; parpadea con varios colores si está en pausa. */
