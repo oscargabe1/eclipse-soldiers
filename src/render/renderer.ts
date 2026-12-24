@@ -7,6 +7,8 @@ import { disc } from './draw-utils';
 import { ease, rays } from './eclipse';
 import { drawText, textWidth, tint } from './font';
 import { Hud } from './hud';
+import { Effects, HURT_TINT } from './effects';
+import { Rain } from './rain';
 import { drawBoard, drawSmallScore } from './scoreboard';
 import { ring, soldierRing } from './shield';
 
@@ -34,6 +36,8 @@ export interface Frame {
   playerId: number;
   names: readonly string[];
   dt: number;
+  /** Reloj en segundos para la lluvia. */
+  now: number;
   /** Marcador de Tab abierto. */
   board: boolean;
   /** Centrar la cámara de golpe (inicio de partida). */
@@ -59,6 +63,8 @@ function swing(p: Soldier): [number, number] {
 export class Renderer {
   readonly camera = new Camera();
   readonly hud = new Hud();
+  readonly effects = new Effects();
+  readonly rain = new Rain();
   view: View = { width: 640, height: 360, scale: 2 };
   reducedMotion = false;
   private g: CanvasRenderingContext2D;
@@ -80,8 +86,9 @@ export class Renderer {
     this.g.imageSmoothingEnabled = false;
   }
 
-  onEvents(events: SimEvent[], playerId: number): void {
+  onEvents(events: SimEvent[], state: GameState, playerId: number): void {
     for (const e of events) if (e.type === 'denied' && e.id === playerId) this.hud.deny(e.action);
+    this.effects.onEvents(events, state);
   }
 
   // --- Partida ---
@@ -104,6 +111,8 @@ export class Renderer {
     if (f.snap) this.camera.snap(view, me.x, me.y);
     else if (!f.win) this.camera.follow(view, me.x, me.y, f.dt);
     this.hud.update(f.dt);
+    this.effects.update(f.dt, state, f.win ? 0.5 : 1);
+    const wet = !f.win && !this.reducedMotion;
 
     g.imageSmoothingEnabled = false;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -114,13 +123,21 @@ export class Renderer {
       const z = this.winZoom(f.win.t);
       g.scale(z, z);
       g.translate(-(champ.x - this.winX(f.win.t) / z), -(champ.y - this.winY(f.win.t) / z));
-    } else g.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+    } else {
+      const [sx, sy] = this.effects.shakeOffset(this.reducedMotion);
+      g.translate(sx - Math.round(this.camera.x), sy - Math.round(this.camera.y));
+    }
 
+    // Capas: piso, salpicaduras, colina, manchas, soldados, lluvia, escudos y efectos, balas, partículas.
     g.drawImage(assets.background, -EDGE, -EDGE);
+    if (wet) this.rain.splashes(g, view, this.camera.x, this.camera.y, f.now);
     this.hill(state);
+    this.effects.drawDecals(g);
     for (const p of soldiers) this.soldier(p, true);
+    if (wet) this.rain.drops(g, view, this.camera.x, this.camera.y, f.now);
     for (const p of soldiers) this.soldier(p, false);
     for (const b of bullets) this.bullet(b);
+    this.effects.drawParticles(g, state);
 
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (f.win) {
@@ -162,27 +179,40 @@ export class Renderer {
     g.restore();
   }
 
-  private soldier(p: Soldier, shadow: boolean): void {
+  /**
+   * Un soldado en dos pasadas, como la demo: `body` dibuja sombra y cuerpo (debajo de la lluvia);
+   * la otra pasada dibuja marca de munición, tinte rojo, escudo y sus efectos (encima de la lluvia).
+   */
+  private soldier(p: Soldier, body: boolean): void {
     if (!p.alive) return;
     if (p.bornT < 0.8 && Math.floor(p.bornT * 14) % 2) return;
     const { g } = this;
     const img = this.assets.soldiers[p.id % this.assets.soldiers.length]!;
-    if (shadow) {
+    if (body) {
       g.globalAlpha = 0.42;
       this.sprite(tint(img, '#0c0b12', 1, `shadow${p.id}`), p, 12, -9);
       g.globalAlpha = 1;
+      this.sprite(img, p);
       return;
     }
-    this.sprite(img, p);
+    const red = Math.max(0, HURT_TINT - p.hurtT);
+    const j = red > 0.2 && !this.reducedMotion ? Math.round(Math.random() * 2 - 1) : 0;
     // marca del color de munición sobre el rifle
     const [w, f] = swing(p);
     g.save();
-    g.translate(Math.round(p.x + Math.cos(p.angle) * f), Math.round(p.y + Math.sin(p.angle) * f));
+    g.translate(Math.round(p.x + j + Math.cos(p.angle) * f), Math.round(p.y + Math.sin(p.angle) * f));
     g.rotate(p.angle + w);
     g.fillStyle = p.ammo === 'white' ? '#fff' : BLACK.rim;
     g.fillRect(21, 7, 10, 3);
     g.restore();
+    // daño: se tiñe de rojo semitransparente 0.32 s
+    if (red > 0) {
+      g.globalAlpha = Math.min(1, red / 0.2);
+      this.sprite(tint(img, '#ff1c10', 0.62, `red${p.id}`), p, j);
+      g.globalAlpha = 1;
+    }
     g.drawImage(soldierRing(p), Math.round(p.x - 64), Math.round(p.y - 64));
+    this.effects.drawOnSoldier(g, p);
   }
 
   private bullet(s: Bullet): void {
@@ -247,7 +277,7 @@ export class Renderer {
     g.translate(x, y);
     g.scale(z, z);
     g.translate(-p.x, -p.y);
-    const shown = { ...p, alive: true, bornT: 9, meleeT: 9 };
+    const shown = { ...p, alive: true, bornT: 9, meleeT: 9, hurtT: 9 };
     this.soldier(shown, true);
     this.soldier(shown, false);
     g.restore();

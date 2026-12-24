@@ -1,4 +1,6 @@
 import arcosJson from '../public/assets/mapa-arcos.json';
+import { Music } from './audio/music';
+import { Sfx } from './audio/sfx';
 import { Controls } from './input/controls';
 import { Match } from './match';
 import { imageUrl, loadAssets } from './render/assets';
@@ -26,6 +28,18 @@ async function main(): Promise<void> {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   renderer.reducedMotion = still.matches;
   still.addEventListener('change', () => (renderer.reducedMotion = still.matches));
+  const sfx = new Sfx(`${import.meta.env.BASE_URL}assets/sonidos/`);
+  const music = new Music();
+  // El navegador solo permite audio después del primer clic o tecla.
+  for (const type of ['pointerdown', 'keydown'] as const)
+    window.addEventListener(
+      type,
+      () => {
+        sfx.unlock();
+        music.start();
+      },
+      { capture: true },
+    );
 
   let phase: Phase = 'menu';
   let match: Match | null = null;
@@ -84,18 +98,23 @@ async function main(): Promise<void> {
     const input = el<HTMLInputElement>(id);
     const out = el<HTMLOutputElement>(`${id}-out`);
     const show = () => (out.textContent = `${input.value}%`);
+    const target = key === 'music' ? music : sfx;
     input.value = String(Math.round(prefs[key] * 100));
+    target.setVolume(prefs[key]);
     show();
     input.addEventListener('input', () => {
       prefs[key] = Number(input.value) / 100;
+      target.setVolume(prefs[key]);
       show();
     });
   }
 
-  // --- Sonido (el audio llega en la etapa 3; aquí solo la preferencia) ---
+  // --- Sonido: M activa o quita todo el audio, efectos y música ---
   const soundBtn = el<HTMLButtonElement>('sound-btn');
   const setSound = (on: boolean) => {
     prefs.sound = on;
+    sfx.setEnabled(on);
+    music.setEnabled(on);
     soundBtn.textContent = `Sonido: ${on ? 'sí' : 'no'} (M)`;
   };
   setSound(prefs.sound);
@@ -137,6 +156,7 @@ async function main(): Promise<void> {
     phase = next;
     board = false;
     controls.enabled = next === 'play';
+    music.setDucked(next === 'pause');
     if (next !== 'play') controls.releaseAll();
     el('tools').hidden = next !== 'play';
     showScreen(next === 'play' || next === 'win' ? null : next);
@@ -152,6 +172,7 @@ async function main(): Promise<void> {
   function startMatch(): void {
     names = PLAYER_SLOTS.map((_, i) => displayName(i === 0 ? prefs.name : '', i));
     match = new Match(map, crypto.getRandomValues(new Uint32Array(1))[0]!);
+    renderer.effects.clear();
     snap = true;
     winT = 0;
     go('play');
@@ -179,7 +200,7 @@ async function main(): Promise<void> {
   window.addEventListener('blur', () => (board = false));
 
   if (import.meta.env.DEV) {
-    Object.assign(window, { __game: { renderer, get match() { return match; }, get phase() { return phase; }, get winT() { return winT; } } });
+    Object.assign(window, { __game: { renderer, sfx, music, get match() { return match; }, get phase() { return phase; }, get winT() { return winT; } } });
   }
 
   // --- Bucle ---
@@ -193,9 +214,13 @@ async function main(): Promise<void> {
       const m = match;
       if (phase === 'play') {
         const me = m.state.soldiers[m.playerId]!;
-        renderer.onEvents(m.advance(dt, () => controls.take(me, renderer.camera.x, renderer.camera.y)), m.playerId);
+        const events = m.advance(dt, () => controls.take(me, renderer.camera.x, renderer.camera.y));
+        renderer.onEvents(events, m.state, m.playerId);
+        sfx.onEvents(events, m.state.soldiers, me.x, me.y);
+        renderer.rain.pace(dt);
         if (m.over) {
           winT = 0;
+          renderer.effects.shake = 0;
           go('win');
         }
       }
@@ -213,7 +238,8 @@ async function main(): Promise<void> {
         alpha: m.alpha,
         playerId: m.playerId,
         names,
-        dt: phase === 'play' ? dt : 0,
+        dt: phase === 'play' || phase === 'win' ? dt : 0,
+        now: t,
         board: phase === 'play' && board,
         snap,
         win: phase === 'win' ? { t: winT, champion: m.state.winner! } : undefined,
