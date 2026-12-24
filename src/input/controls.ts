@@ -1,0 +1,86 @@
+import type { Input, Soldier } from '../sim/types';
+
+const MOVE_KEYS = new Set(['w', 'a', 's', 'd']);
+
+/**
+ * Teclado y mouse a `Input`. Las acciones (clic, Q, E, Espacio) quedan guardadas hasta el siguiente paso
+ * de la simulación, para no perder una pulsación si en un cuadro no corre ningún paso.
+ */
+export class Controls {
+  private held = new Set<string>();
+  private fire = false;
+  private swap = false;
+  private spin = false;
+  private melee = false;
+  /** Mouse en píxeles del juego, relativo a la vista. */
+  mouseX = 0;
+  mouseY = 0;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private viewSize: () => { width: number; height: number },
+  ) {
+    canvas.addEventListener('pointermove', (e) => this.point(e));
+    canvas.addEventListener('pointerdown', (e) => {
+      this.point(e);
+      canvas.focus({ preventScroll: true });
+      if (e.button === 0) this.fire = true; // un disparo por clic
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('keydown', (e) => this.keyDown(e));
+    window.addEventListener('keyup', (e) => this.held.delete(e.key.toLowerCase()));
+    // Si la ventana pierde el foco se sueltan todas las teclas.
+    window.addEventListener('blur', () => this.releaseAll());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.releaseAll();
+    });
+  }
+
+  releaseAll(): void {
+    this.held.clear();
+    this.fire = this.swap = this.spin = this.melee = false;
+  }
+
+  private point(e: PointerEvent): void {
+    const r = this.canvas.getBoundingClientRect();
+    const v = this.viewSize();
+    this.mouseX = ((e.clientX - r.left) / r.width) * v.width;
+    this.mouseY = ((e.clientY - r.top) / r.height) * v.height;
+  }
+
+  private keyDown(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (MOVE_KEYS.has(k)) {
+      this.held.add(k);
+      e.preventDefault();
+      return;
+    }
+    if (e.repeat) {
+      if (k === ' ' || k === 'tab') e.preventDefault();
+      return;
+    }
+    if (k === 'q') this.swap = true;
+    else if (k === 'e') this.spin = true;
+    else if (k === ' ') {
+      this.melee = true;
+      e.preventDefault();
+    } else if (k === 'tab') e.preventDefault();
+  }
+
+  /** Entrada para un paso. `cameraX/Y` convierten el mouse a coordenadas del mundo. */
+  take(me: Soldier, cameraX: number, cameraY: number): Input {
+    const h = this.held;
+    const input: Input = {
+      moveX: (h.has('d') ? 1 : 0) - (h.has('a') ? 1 : 0),
+      moveY: (h.has('s') ? 1 : 0) - (h.has('w') ? 1 : 0),
+      aim: Math.atan2(this.mouseY + cameraY - me.y, this.mouseX + cameraX - me.x),
+      fire: this.fire,
+      swap: this.swap,
+      spin: this.spin,
+      melee: this.melee,
+    };
+    this.fire = this.swap = this.spin = this.melee = false;
+    return input;
+  }
+}

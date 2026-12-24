@@ -1,0 +1,118 @@
+// Todos los valores ajustables del SPEC en un solo lugar.
+
+export const TICK = 1 / 60;
+/** Tolerancia para comparar relojes que suman pasos de 1/60 s. */
+export const EPS = 1e-6;
+
+export const WORLD_W = 1536;
+export const WORLD_H = 960;
+/** Margen que la cámara puede asomarse fuera del área jugable. */
+export const EDGE = 100;
+/** 1 unidad del JSON del mapa en píxeles. */
+export const UNIT = 32;
+
+// Reglas
+export const LIFE = 5;
+export const GOAL = 60;
+export const RESPAWN_TIME = 3;
+export const HEAL_TIME = 3;
+export const HILL_RADIUS = 125;
+
+// Movimiento y choques
+export const PLAYER_SPEED = 95;
+export const NPC_SPEED = 82;
+export const HITBOX_RADIUS = 23;
+export const HITBOX_BACK = 3;
+export const BODY_RADIUS = 14;
+/** Distancia mínima del centro del soldado al límite del área jugable. */
+export const RIM_MARGIN = 20;
+export const SEPARATION = 36;
+
+// Escudo
+export const SHIELD_RADIUS = 51.8;
+/** Banda del borde del escudo donde se detienen las balas (desde R - inner hasta R + outer). */
+export const SHIELD_BAND_INNER = 6;
+export const SHIELD_BAND_OUTER = 3;
+/** Distancia al centro para considerar que la bala ya salió del escudo de quien la disparó. */
+export const SHIELD_EXIT = SHIELD_RADIUS + 6;
+
+// Balas
+export const BULLET_SPEED = 330;
+export const BULLET_BOUNCES = 2;
+export const BULLET_SUBSTEPS = 4;
+export const BULLET_RADIUS = 2;
+export const FIRE_RATE = 0.15;
+/** Punta del rifle relativa al centro: adelante y a la derecha. */
+export const MUZZLE_FORWARD = 46;
+export const MUZZLE_SIDE = 8.6;
+
+// Recargas
+export const SWAP_COOLDOWN = 1.5;
+export const SPIN_COOLDOWN = 3;
+export const SPIN_DURATION = 0.28;
+
+// Golpe
+export const MELEE_REACH = 88;
+export const MELEE_ARC = Math.PI / 3; // 60 grados a cada lado
+export const MELEE_HIT_AT = 0.1;
+export const MELEE_WINDOW_END = 0.3;
+export const MELEE_COOLDOWN = 0.55;
+export const PUSH_DISTANCE = 160;
+export const PUSH_DECAY = 4.5;
+export const PUSH_SPEED = PUSH_DISTANCE * PUSH_DECAY; // 720 px/s
+export const PUSH_WALL_KEEP = 0.35;
+/** Arriba de esta velocidad el soldado se considera en vuelo: no camina, no dispara, no golpea. */
+export const FLYING_SPEED = 70;
+export const PUSH_STOP_SPEED = 8;
+
+// Reaparición
+export const SPAWN_FREE_DISTANCE = 260;
+
+// NPC (etapa 2)
+export const NPC_SIGHT = 430;
+export const NPC_TURN_RATE = 5;
+export const NPC_AIM_ERROR = 0.2;
+
+// Jugadores: lugar, nombre por defecto, sprite y color de marcador.
+export interface PlayerSlot {
+  name: string;
+  sprite: string;
+  color: string;
+}
+export const PLAYER_SLOTS: readonly PlayerSlot[] = [
+  { name: 'Player #1', sprite: 'soldado-mostaza', color: '#d9ae55' },
+  { name: 'Halcón', sprite: 'soldado-azul', color: '#9bbbe0' },
+  { name: 'Cobra', sprite: 'soldado-vino', color: '#d9788a' },
+  { name: 'Nube_7', sprite: 'soldado-agua', color: '#86c6a2' },
+];
+
+// Colores de bala y escudo
+export interface Palette {
+  core: string;
+  shade: string;
+  rim: string;
+}
+export const WHITE: Palette = { core: '#ffffff', shade: '#a9c6d8', rim: '#53c8ff' };
+export const BLACK: Palette = { core: '#0b080c', shade: '#4a3238', rim: '#ff3a20' };
+export const ACCENT = '#f0a92c';
+
+// Ambiente
+export interface Ambience {
+  image: string;
+  drops: number;
+  splashes: number;
+  dropVX: number;
+  dropVY: number;
+  opacity: number;
+  tone: string;
+}
+export const AMBIENCES = {
+  tormenta: { image: 'arena-arcos', drops: 170, splashes: 70, dropVX: -190, dropVY: 620, opacity: 0.42, tone: '#cdd3e4' },
+  lluvia: { image: 'arena-arcos-lluvia', drops: 80, splashes: 34, dropVX: -90, dropVY: 470, opacity: 0.36, tone: '#dfe3f0' },
+  noche: { image: 'arena-arcos-noche', drops: 0, splashes: 0, dropVX: 0, dropVY: 0, opacity: 0, tone: '#f4f4fb' },
+} as const satisfies Record<string, Ambience>;
+export const AMBIENCE: keyof typeof AMBIENCES = 'tormenta';
+
+// Cámara
+export const PIXEL_SCALE = 2;
+export const CAMERA_FOLLOW = 9;
