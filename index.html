@@ -12,6 +12,7 @@
     <div id="stage">
       <canvas id="game" tabindex="0" aria-label="Eclipse Soldiers. WASD mueve, el mouse apunta, clic dispara, Q cambia munición, E gira el escudo, Espacio golpea, mantener Tab muestra el marcador, M sonido, Escape pausa."></canvas>
 
+      <p id="net-status" role="status" hidden></p>
       <div id="tools" hidden>
         <button id="pause-btn" type="button">Pausa (Esc)</button>
         <button id="sound-btn" type="button">Sonido: sí (M)</button>
@@ -35,9 +36,17 @@
           </div>
           <div class="row">
             <button id="play" class="go" type="button">Jugar</button>
-            <button type="button" disabled>Unirse con un id</button>
+            <button id="join-open" type="button">Unirse con un id</button>
           </div>
-          <p class="note">Por ahora juegas contra 3 NPC. Unirse con un id llegará con el multijugador en línea.</p>
+          <div id="join" hidden>
+            <label for="join-id">Id de la sala a la que te invitaron</label>
+            <div class="row">
+              <input id="join-id" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" />
+              <button id="join-go" class="go" type="button">Entrar</button>
+            </div>
+          </div>
+          <p id="net-msg" class="err" role="alert" hidden></p>
+          <p class="note">Jugar crea una sala: invita con el enlace de la sala de espera. Los lugares vacíos los ocupan NPC. Sin servidor de partidas juegas contra 3 NPC.</p>
         </div>
       </div>
 
@@ -50,6 +59,11 @@
           <div class="idb">
             <code id="sid2" class="sid"></code>
             <button id="copy2" type="button">Copiar id</button>
+          </div>
+          <div class="idb" id="invite" hidden>
+            <span>Enlace para invitar:</span>
+            <code id="link" class="sid"></code>
+            <button id="copy-link" type="button">Copiar enlace</button>
           </div>
         </header>
         <div id="seats"></div>

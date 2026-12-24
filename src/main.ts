@@ -3,12 +3,16 @@ import { Music } from './audio/music';
 import { Sfx } from './audio/sfx';
 import { Controls } from './input/controls';
 import { Match } from './match';
+import { NetMatch } from './net/net-match';
+import { ROOM_ID, type ErrorCode, type SnapMsg } from './net/protocol';
+import { Session, type EnterResult } from './net/session';
 import { imageUrl, loadAssets } from './render/assets';
 import { Renderer, WIN_TABLE_AT } from './render/renderer';
 import { byHill } from './render/scoreboard';
 import { newSessionId } from './session/id';
 import { AMBIENCE, AMBIENCES, GOAL, PLAYER_SLOTS } from './sim/config';
 import { buildMap, type MapJson } from './sim/map';
+import { IDLE_INPUT } from './sim/types';
 import { displayName } from './ui/names';
 import { prefs } from './ui/prefs';
 import { copyText, el, showScreen } from './ui/screens';
@@ -17,6 +21,26 @@ type Phase = 'menu' | 'lobby' | 'play' | 'pause' | 'win';
 
 /** Si un cuadro tarda mucho (pestaña oculta), no se intenta alcanzar todo el tiempo perdido. */
 const MAX_FRAME = 0.25;
+
+const NET_ERRORS: Record<ErrorCode | 'offline', string> = {
+  'no-room': 'No existe una sala con ese id.',
+  full: 'La sala está llena.',
+  started: 'Esa partida ya empezó. Espera a que termine e inténtalo otra vez.',
+  exists: 'Ese id ya está en uso. Genera otro.',
+  version: 'Tu versión del juego es distinta a la del servidor. Recarga la página.',
+  bad: 'El servidor rechazó la conexión.',
+  busy: 'El servidor está lleno. Intenta más tarde.',
+  offline: 'No se encontró el servidor de partidas.',
+};
+
+/** Acepta el id con o sin guiones, en minúsculas o con espacios. */
+function normalizeRoomId(raw: string): string | null {
+  const c = raw.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const id = c.match(/.{1,4}/g)?.join('-') ?? '';
+  return ROOM_ID.test(id) ? id : null;
+}
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 async function main(): Promise<void> {
   const canvas = el<HTMLCanvasElement>('game');
@@ -42,7 +66,9 @@ async function main(): Promise<void> {
     );
 
   let phase: Phase = 'menu';
-  let match: Match | null = null;
+  let match: Match | NetMatch | null = null;
+  /** El servidor anunció el inicio y falta el primer estado. */
+  let awaitingStart = false;
   let names: string[] = [];
   let board = false;
   let snap = false;
@@ -61,15 +87,137 @@ async function main(): Promise<void> {
   el('newid').addEventListener('click', () => (sid.textContent = newSessionId()));
   el('copy').addEventListener('click', (e) => copyText(e.currentTarget as HTMLButtonElement, sid));
   el('copy2').addEventListener('click', (e) => copyText(e.currentTarget as HTMLButtonElement, el('sid2')));
-  el('play').addEventListener('click', () => go('lobby'));
+  el('play').addEventListener('click', () => void hostRoom());
+
+  // --- En línea ---
+  const netMsg = el('net-msg');
+  const netStatus = el('net-status');
+  const joinBox = el('join');
+  const joinId = el<HTMLInputElement>('join-id');
+  const showNetMsg = (text: string) => {
+    netMsg.textContent = text;
+    netMsg.hidden = !text;
+  };
+  const session = new Session({
+    lobby: () => {
+      if (match instanceof NetMatch) names = session.seats.map((x) => x.name);
+      if (phase === 'lobby') fillLobby();
+    },
+    start: () => {
+      awaitingStart = true;
+    },
+    snap: (msg: SnapMsg) => {
+      const now = performance.now() / 1000;
+      if (awaitingStart || !(match instanceof NetMatch)) {
+        awaitingStart = false;
+        beginNetMatch(msg, now);
+      } else match.onSnap(msg, now);
+    },
+    reconnecting: (on) => {
+      netStatus.textContent = 'Se perdió la conexión. Reconectando…';
+      netStatus.hidden = !on;
+    },
+    lost: (reason) => {
+      netStatus.hidden = true;
+      setHash(null);
+      go('menu');
+      showNetMsg(`Se perdió la conexión con la sala. ${NET_ERRORS[reason]}`);
+    },
+  });
+  const busy = (on: boolean) => {
+    for (const id of ['play', 'join-open', 'join-go']) el<HTMLButtonElement>(id).disabled = on;
+  };
+  const setHash = (room: string | null) => history.replaceState(null, '', room ? `#${room}` : location.pathname + location.search);
+
+  async function hostRoom(): Promise<void> {
+    showNetMsg('');
+    busy(true);
+    let r: EnterResult = await session.enter(sid.textContent ?? '', prefs.name, true);
+    if (r === 'exists') {
+      sid.textContent = newSessionId();
+      r = await session.enter(sid.textContent, prefs.name, true);
+    }
+    busy(false);
+    if (r === 'ok') setHash(session.room);
+    else if (r !== 'offline') return showNetMsg(NET_ERRORS[r]);
+    // Sin servidor: partida local contra 3 NPC.
+    go('lobby');
+  }
+
+  async function joinRoom(raw: string): Promise<void> {
+    const id = normalizeRoomId(raw);
+    if (!id) return showNetMsg('Ese id no es válido: son 24 letras y números en grupos de 4.');
+    showNetMsg('');
+    busy(true);
+    const r = await session.enter(id, prefs.name, false);
+    busy(false);
+    if (r !== 'ok') return showNetMsg(NET_ERRORS[r]);
+    sid.textContent = id;
+    setHash(id);
+    if (!awaitingStart && !(match instanceof NetMatch && !match.over)) go('lobby');
+  }
+
+  el('join-open').addEventListener('click', () => {
+    joinBox.hidden = false;
+    joinId.focus();
+  });
+  el('join-go').addEventListener('click', () => void joinRoom(joinId.value));
+  joinId.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') void joinRoom(joinId.value);
+  });
+
+  function leaveRoom(): void {
+    session.leave();
+    awaitingStart = false;
+    netStatus.hidden = true;
+    setHash(null);
+  }
+
+  /** Enlace para invitar. Si el juego se abrió en localhost, usa la dirección de la red local. */
+  function inviteLink(): string {
+    const u = new URL(location.href);
+    u.hash = session.room ?? '';
+    const ip = session.lan[0];
+    if (LOCAL_HOSTS.has(u.hostname) && ip) u.hostname = ip;
+    return u.toString();
+  }
+
+  function beginNetMatch(msg: SnapMsg, now: number): void {
+    names = session.seats.map((x) => x.name);
+    match = new NetMatch(map, session.you, msg, (i) => session.input(i), now);
+    renderer.effects.clear();
+    snap = true;
+    winT = 0;
+    go('play');
+  }
 
   // --- Sala de espera ---
   el<HTMLImageElement>('lobby-map').src = imageUrl(AMBIENCES[AMBIENCE].image);
-  el('begin').addEventListener('click', () => startMatch());
-  el('back').addEventListener('click', () => go('menu'));
+  el('begin').addEventListener('click', () => (session.active ? session.start() : startMatch()));
+  el('back').addEventListener('click', () => {
+    leaveRoom();
+    go('menu');
+  });
+  el('copy-link').addEventListener('click', (e) => copyText(e.currentTarget as HTMLButtonElement, el('link')));
+
+  function seatLabel(i: number): [string, string, boolean] {
+    if (!session.active) return [displayName(i === 0 ? prefs.name : '', i), i === 0 ? 'Tú, listo' : 'NPC', i === 0];
+    const seat = session.seats[i];
+    const host = i === session.host ? ' (anfitrión)' : '';
+    if (!seat) return [PLAYER_SLOTS[i]?.name ?? '', 'NPC', false];
+    if (i === session.you) return [seat.name, `Tú, listo${host}`, true];
+    if (!seat.human) return [seat.name, 'NPC', false];
+    return [seat.name, (seat.connected ? 'Conectado' : 'Reconectando…') + host, seat.connected];
+  }
 
   function fillLobby(): void {
-    el('sid2').textContent = sid.textContent;
+    el('sid2').textContent = session.room ?? sid.textContent;
+    el('invite').hidden = !session.active;
+    if (session.active) el('link').textContent = inviteLink();
+    const begin = el<HTMLButtonElement>('begin');
+    const canStart = !session.active || session.isHost;
+    begin.disabled = !canStart;
+    begin.textContent = canStart ? 'Iniciar partida' : 'Esperando al anfitrión';
     const rows = PLAYER_SLOTS.map((slot, i) => {
       const d = document.createElement('div');
       d.className = 'seat';
@@ -77,10 +225,11 @@ async function main(): Promise<void> {
       const c = document.createElement('canvas');
       renderer.portrait(c, i);
       const n = document.createElement('b');
-      n.textContent = displayName(i === 0 ? prefs.name : '', i);
+      const [name, status, ok] = seatLabel(i);
+      n.textContent = name;
       const t = document.createElement('span');
-      t.textContent = i === 0 ? 'Tú, listo' : 'NPC';
-      if (i === 0) t.className = 'ok';
+      t.textContent = status;
+      if (ok) t.className = 'ok';
       d.append(c, n, t);
       return d;
     });
@@ -89,7 +238,10 @@ async function main(): Promise<void> {
 
   // --- Pausa ---
   el('cont').addEventListener('click', () => go('play'));
-  el('quit').addEventListener('click', () => go('menu'));
+  el('quit').addEventListener('click', () => {
+    leaveRoom();
+    go('menu');
+  });
   el('pause-btn').addEventListener('click', () => go('pause'));
   for (const [id, key] of [
     ['vol-music', 'music'],
@@ -124,10 +276,13 @@ async function main(): Promise<void> {
   });
 
   // --- Fin de partida ---
-  el('again').addEventListener('click', () => startMatch());
-  el('home').addEventListener('click', () => go('menu'));
+  el('again').addEventListener('click', () => (session.active ? go('lobby') : startMatch()));
+  el('home').addEventListener('click', () => {
+    leaveRoom();
+    go('menu');
+  });
 
-  function fillWin(m: Match, champion: number): void {
+  function fillWin(m: Match | NetMatch, champion: number): void {
     const won = champion === m.playerId;
     el('win-title').textContent = won ? '¡Victoria!' : 'Derrota';
     el('win-text').textContent = `${won ? 'Llegaste' : `${names[champion]} llegó`} primero a ${GOAL} segundos en la colina.`;
@@ -161,6 +316,7 @@ async function main(): Promise<void> {
     el('tools').hidden = next !== 'play';
     showScreen(next === 'play' || next === 'win' ? null : next);
     if (next === 'menu') match = null;
+    if (next !== 'menu') showNetMsg('');
     if (next === 'lobby') {
       fillLobby();
       el('begin').focus({ preventScroll: true });
@@ -212,9 +368,12 @@ async function main(): Promise<void> {
     if (phase === 'menu' || phase === 'lobby' || !match) renderer.drawMenu(t, phase !== 'menu');
     else {
       const m = match;
-      if (phase === 'play') {
+      // En línea la partida sigue durante la pausa, con el soldado quieto.
+      const online = m instanceof NetMatch;
+      if (phase === 'play' || (online && phase === 'pause')) {
         const me = m.state.soldiers[m.playerId]!;
-        const events = m.advance(dt, () => controls.take(me, renderer.camera.x, renderer.camera.y));
+        const take = () => (phase === 'play' ? controls.take(me, renderer.camera.x, renderer.camera.y) : { ...IDLE_INPUT, aim: me.angle });
+        const events = m instanceof NetMatch ? m.advance(dt, take, now / 1000) : m.advance(dt, take);
         renderer.onEvents(events, m.state, m.playerId);
         sfx.onEvents(events, m.state.soldiers, me.x, me.y);
         renderer.rain.pace(dt);
@@ -250,6 +409,21 @@ async function main(): Promise<void> {
   };
   go('menu');
   requestAnimationFrame(frame);
+
+  // Enlace de invitación: #ID abre el cuadro para unirse. Si ya se estuvo en esa sala (recarga), entra solo.
+  const invited = normalizeRoomId(location.hash.slice(1));
+  if (invited) {
+    joinBox.hidden = false;
+    joinId.value = invited;
+    let known = false;
+    try {
+      known = sessionStorage.getItem(`eclipse-soldiers:token:${invited}`) !== null;
+    } catch {
+      /* sin almacenamiento */
+    }
+    if (known) void joinRoom(invited);
+    else el('join-go').focus({ preventScroll: true });
+  }
 }
 
 main().catch((err: unknown) => {

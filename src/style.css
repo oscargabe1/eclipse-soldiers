@@ -318,3 +318,36 @@ input:focus-visible {
     animation: none;
   }
 }
+
+/* Multijugador */
+.err {
+  color: #ff8a70;
+  font-weight: 600;
+}
+#join .row input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  text-transform: uppercase;
+}
+#invite {
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+#invite .sid {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+#net-status {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  background: rgba(20, 14, 10, 0.92);
+  color: #f0a92c;
+  font-weight: 600;
+  z-index: 5;
+}
