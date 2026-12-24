@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Eclipse Soldiers: HUD móvil</title>
+<meta name="claude:search" content="Demo jugable en pixel art del HUD para celular de Eclipse Soldiers, un top-down shooter con escudos de dos colores. Se comparan tres acomodos de controles táctiles con dos palancas virtuales, disparo continuo, botones de munición, escudo y golpe, y pausa. También muestra las pantallas de inicio, sala de espera, pausa y fin de partida en tamaño de teléfono.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Saira:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#20212e;--deep:#14141d;--ink:#f6ead2;--soft:#cdbfa6;--amber:#f0a92c;--dark:#14110f}
+*{box-sizing:border-box;min-width:0}
+html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Saira,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:clamp(26px,4vw,36px)}h3{font-size:24px}p{margin:0;max-width:68ch}
+.w{max-width:1120px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-right)) 22px max(16px,env(safe-area-inset-left));display:grid;gap:16px}
+.band{background:var(--deep)}.band .w,.last{padding-block:44px 52px}
+button,input{font:600 16px Saira,sans-serif;color:var(--ink)}
+button{min-height:44px;padding:0 14px;border:2px solid var(--ink);background:transparent;border-radius:0;cursor:pointer;touch-action:manipulation}
+button:hover{background:#4a3d2f}button[aria-pressed=true],.go{background:var(--amber);border-color:var(--amber);color:var(--dark)}.go:hover{background:#ffc45c}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}legend{font-weight:600;padding:0 0 4px}
+.bar{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:end}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.fono{position:relative;background:#07070b;border-radius:clamp(20px,4.6vw,52px);padding:clamp(6px,1vw,12px);width:100%;max-width:1000px;margin:0 auto}
+#wrap{position:relative;overflow:hidden;border-radius:clamp(15px,3.8vw,42px);background:#000}
+#stage{position:relative;transform-origin:0 0;background:#0c0d14;overflow:hidden}
+#stage.full{position:fixed;inset:0 auto auto 0;z-index:20}
+html.lock .fono,html.lock #wrap{overflow:visible;position:static}
+#st{display:block;image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#cover{display:none;position:absolute;inset:0;z-index:3;border:0;background:rgba(12,12,18,.25);min-height:0}
+#cover span{background:var(--amber);color:var(--dark);padding:12px 18px;font-size:18px}
+@media(pointer:coarse){#cover{display:grid;place-items:center}html.lock #cover{display:none}}
+.isla{position:absolute;z-index:2;left:2.2%;top:50%;width:2.6%;height:27%;transform:translateY(-50%);background:#07070b;border-radius:99px;pointer-events:none}html.lock .isla{display:none}
+.ov{position:absolute;inset:0;overflow:auto;display:grid;padding:calc(12px + var(--st)) calc(18px + var(--sr)) calc(12px + var(--sb)) calc(18px + var(--sl));touch-action:pan-y}.ov[hidden]{display:none}
+.panel{background:rgba(20,17,15,.93);padding:16px 20px;display:grid;gap:12px;width:min(100%,440px);margin:auto}
+.panel h2{font-size:32px}.panel p{font-size:15px}
+.panel label{display:grid;gap:4px;font-weight:600}.panel input:not([type=range]){min-height:44px;padding:0 12px;border:2px solid var(--ink);background:transparent;width:100%}
+.vol{display:grid;grid-template-columns:118px 1fr;align-items:center;min-height:40px;font-weight:600}input[type=range]{width:100%;height:40px;accent-color:var(--amber);margin:0}
+.panel .go,#lobby .go{min-height:48px;font-size:18px;padding:0 22px}
+#menu .panel{margin-left:0}#stage.full:not(.rot) #menu .panel{margin-inline:auto}@media(orientation:landscape){#stage.full:not(.rot) #menu .panel{margin-left:0}}
+#lobby{grid-template:auto 1fr auto/minmax(0,1.15fr) minmax(0,1fr);gap:8px 18px}#lobby[hidden]{display:none}#lobby h2{font-size:28px}#lobby header{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 20px}#lobby p{font-size:14px}
+#seats{display:grid;gap:5px;align-content:center}
+.seat{background:rgba(20,17,15,.9);border-left:6px solid var(--c);display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;padding:2px 12px 2px 8px}.seat canvas{width:46px;image-rendering:pixelated}.seat b{font-size:17px}.seat span{font-size:14px;font-weight:600;color:var(--soft)}.seat .ok{color:#9be04a}
+.lado{display:grid;gap:6px;align-content:center;justify-items:start;font-size:14px}.lado img{width:100%;max-height:170px;object-fit:contain;object-position:left;display:block}.lado code{font:600 13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+#lobby footer{grid-column:1/-1;display:flex;gap:10px;align-items:center}#lobby footer #share{margin-left:auto}#lobby button:not(.go){background:rgba(20,17,15,.85)}
+#win .panel{margin-right:0;width:min(100%,400px);gap:8px;padding:12px 16px}#win h2{font-size:28px}#win table{border-collapse:separate;border-spacing:0 2px;width:100%;font-weight:600;font-size:14px}#win th{background:var(--amber);color:var(--dark)}#win th,#win td{padding:3px 8px;text-align:right}#win th:nth-child(2),#win td:nth-child(2){text-align:left}
+.bajo .seat,.bajo .seat canvas{grid-template-columns:36px 1fr auto;padding-block:0}.bajo .seat canvas{width:36px}.bajo #seats{gap:3px}.bajo #lobby{padding-block:8px;row-gap:5px}.bajo .lado img{max-height:110px}.bajo #win .panel{gap:4px;padding-block:6px}.bajo .ov{padding-block:8px}
+.tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px 24px}.tres article{display:grid;gap:10px;align-content:start;justify-items:start}.tres img,.dos img{width:100%;height:auto;display:block;border-radius:14px}
+.tres b{color:var(--amber)}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 28px}a{color:#8fd8ff}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px}.dos figure{margin:0;display:grid;gap:8px;justify-items:start}
+</style></head><body>
+<div id="safe"></div>
+<main>
+<section><div class="w">
+<h1>Eclipse Soldiers: HUD móvil</h1>
+<p>Dedo izquierdo para moverte, dedo derecho para apuntar y disparar sin parar. Ábrelo en tu celular para probarlo de verdad; en computadora usa WASD y el mouse sobre la palanca derecha.</p>
+<div class="fono"><div id="wrap"><div id="stage">
+<canvas id="st" width="640" height="360" aria-label="Demo jugable del HUD móvil: palanca izquierda para moverse, palanca derecha para apuntar y disparar, y botones de munición, escudo, golpe y pausa."></canvas>
+<div class="ov" id="menu" hidden><div class="panel"><h2>Eclipse Soldiers</h2><p>El primero en sumar 60 segundos en la colina gana.</p><label for="nombre">Tu nombre<input id="nombre" maxlength="14" placeholder="Player #1" autocomplete="off"></label><div class="row"><button class="go" id="play">Jugar</button><button disabled style="opacity:.6">Unirse con un id</button><button id="exit">Salir</button></div></div></div>
+<div class="ov" id="lobby" hidden><header><h2>Sala de espera</h2><p>Gana el primero en sumar 60 segundos en la colina.</p></header><div id="seats"></div><div class="lado"><img src="arte/arcos.png" width="1736" height="1160" alt="Mapa Arcos"><b>Mapa: Arcos</b><code id="sid">F2TG-AA76-5NT6-RE91-EC4M-WXH4</code></div><footer><button class="go" id="begin">Iniciar partida</button><button id="back">Volver</button><button id="share">Compartir enlace</button></footer></div>
+<div class="ov" id="pause" hidden><div class="panel"><h2>Pausa</h2><div class="row"><button class="go" id="cont">Continuar</button><button id="quit">Salir al inicio</button></div><label class="vol" for="vmu">Música 35%<input id="vmu" type="range" value="35" disabled></label><label class="vol" for="vfx"><span>Efectos <span id="vfxn">100%</span></span><input id="vfx" type="range" value="100"></label><p>La música no viene en esta demo.</p></div></div>
+<div class="ov" id="win" hidden><div class="panel"><h2 id="wt"></h2><p id="wp"></p><table><thead><tr><th></th><th>Jugador</th><th>Seg.</th><th>Bajas</th><th>Muertes</th></tr></thead><tbody id="wb"></tbody></table><div class="row"><button class="go" id="again">Jugar otra vez</button><button id="home">Salir</button></div></div></div>
+</div><button id="cover"><span>Probar en pantalla completa</span></button><div class="isla"></div></div></div>
+<p id="fallo" hidden>No se pudo cargar la demo. Recarga la página.</p>
+<div class="bar">
+<fieldset id="modo"><legend>Propuesta</legend></fieldset>
+<button class="go" id="abrir">Partida en pantalla completa</button>
+</div>
+<p id="tip">Los tres botones rodean la palanca de disparo.</p>
+<div class="bar">
+<fieldset id="cad"><legend>Disparo continuo</legend></fieldset>
+<fieldset id="opa"><legend>Opacidad</legend></fieldset>
+<button id="zon" aria-pressed="false">Ver zonas táctiles</button>
+</div>
+</div></section>
+<section class="band"><div class="w">
+<h2>Tres formas de acomodar los botones</h2>
+<div class="tres">
+<article><img src="img/A.webp" width="1266" height="585" alt="Propuesta A: munición, escudo y golpe en arco alrededor de la palanca derecha"><h3>A: Arco</h3><p><b>La que recomiendo.</b> Munición queda al lado de la palanca, escudo arriba en diagonal y golpe encima. Todo está a la misma distancia del pulgar y sigue lo que pediste.</p><p>Lo que cuesta: para tocar un botón dejas de disparar un instante.</p><button data-hud="A">Probar A</button></article>
+<article><img src="img/B.webp" width="1266" height="585" alt="Propuesta B: escudo junto a la palanca izquierda, munición y golpe junto a la derecha"><h3>B: Dos manos</h3><p>El escudo pasa al pulgar izquierdo. Puedes invertir los colores sin dejar de disparar, y a la derecha hay menos botones.</p><p>Lo que cuesta: para girar el escudo dejas de moverte un instante, y hay que recordar qué va en cada mano.</p><button data-hud="B">Probar B</button></article>
+<article><img src="img/C.webp" width="1266" height="585" alt="Propuesta C: solo las palancas y el botón de golpe"><h3>C: Gestos</h3><p>Solo queda el botón de golpe. Un toque corto en la palanca derecha cambia la munición y uno en la izquierda gira el escudo. Es la que más mapa deja ver.</p><p>Lo que cuesta: hay que explicarla, es fácil activarla sin querer y el primer disparo sale 0.12 s después.</p><button data-hud="C">Probar C</button></article>
+</div></div></section>
+<section><div class="w last">
+<h2>De dónde sale cada decisión</h2>
+<div class="refs">
+<p><b>Soul Knight</b> usa casi lo que imaginaste: palanca izquierda que aparece donde pones el dedo, disparo fijo a la derecha y dos botones a su lado, uno para cambiar de arma. <a href="https://hardcoregamer.com/features/casual-corner/casual-corner-soul-knight/247889/">Reseña</a></p>
+<p><b>Brawl Stars</b> junta ataque, súper y gadget del lado derecho, y deja mover los botones y elegir palanca fija o flotante. <a href="https://keymap.io/controls/brawl-stars/">Controles</a></p>
+<p><b>Bullet Echo</b> también usa dos palancas y quita el botón de disparo: el arma dispara sola. <a href="https://en.androidayuda.com/games/recomendados/bullet-echo/">Reseña</a></p>
+<p><b>La guía de Apple</b> pide al menos 44 px en los botones de uso frecuente, los menús arriba, que se note cuando los tocas aunque el dedo los tape y que la palanca de movimiento aparezca donde cae el dedo. <a href="https://developer.apple.com/design/human-interface-guidelines/game-controls">Game controls</a></p>
+</div></div></section>
+<section class="band"><div class="w">
+<h2>Las demás pantallas en celular</h2>
+<div class="dos">
+<figure><img src="img/sala.webp" width="1266" height="585" loading="lazy" alt="Sala de espera en tamaño de celular"><button data-ver="sala">Ver sala de espera</button></figure>
+<figure><img src="img/pausa.webp" width="1266" height="585" loading="lazy" alt="Pausa en tamaño de celular"><button data-ver="pausa">Ver pausa</button></figure>
+<figure><img src="img/inicio.webp" width="1266" height="585" loading="lazy" alt="Pantalla de inicio en tamaño de celular"><button data-ver="inicio">Ver inicio</button></figure>
+<figure><img src="img/fin.webp" width="1266" height="585" loading="lazy" alt="Fin de partida en tamaño de celular"><button data-ver="victoria">Ver fin de partida</button></figure>
+</div></div></section>
+</main>
+<script src="motor.js"></script>
+<script src="movil.js"></script>
+<script src="pagina.js"></script>
+</body></html>
