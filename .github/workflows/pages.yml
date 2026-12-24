@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm run test
       - run: npm run build
+        env:
+          # Servidor de salas en Railway. No es secreto: el navegador lo ve igual.
+          VITE_SERVER_URL: wss://eclipse-soldiers-production.up.railway.app/ws
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
