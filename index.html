@@ -31,11 +31,11 @@
         <div class="panel">
           <h1>Eclipse Soldiers</h1>
           <p>El primero en sumar 60 segundos en la colina gana.</p>
-          <div>
+          <div class="m-name">
             <label for="name">Tu nombre</label>
             <input id="name" maxlength="14" placeholder="Player #1" autocomplete="off" spellcheck="false" />
           </div>
-          <div>
+          <div class="m-id">
             <label for="sid">Id de la sesión</label>
             <code id="sid" class="sid"></code>
             <div class="row">
@@ -43,7 +43,7 @@
               <button id="newid" type="button">Generar otro</button>
             </div>
           </div>
-          <div class="row">
+          <div class="row m-go">
             <button id="play" class="go" type="button">Jugar</button>
             <button id="join-open" type="button">Unirse con un id</button>
           </div>
@@ -83,6 +83,7 @@
         <footer>
           <button id="begin" class="go" type="button">Iniciar partida</button>
           <button id="back" type="button">Volver</button>
+          <button id="share" type="button" hidden>Compartir enlace</button>
         </footer>
       </div>
 

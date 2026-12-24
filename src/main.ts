@@ -262,6 +262,28 @@ async function main(): Promise<void> {
     go('menu');
   });
   el('copy-link').addEventListener('click', (e) => copyText(e.currentTarget as HTMLButtonElement, el('link')));
+  // Celular: compartir el enlace sin mostrarlo. Con http://192.168… no hay share ni portapapeles: se muestra seleccionado.
+  const shareBtn = el<HTMLButtonElement>('share');
+  shareBtn.addEventListener('click', async () => {
+    const url = inviteLink();
+    if (window.isSecureContext && navigator.share) {
+      try {
+        await navigator.share({ title: 'Eclipse Soldiers', text: 'Únete a mi partida de Eclipse Soldiers', url });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      shareBtn.textContent = 'Enlace copiado';
+      setTimeout(() => (shareBtn.textContent = 'Compartir enlace'), 1500);
+    } catch {
+      el('link').textContent = url;
+      el('lobby').classList.add('manual');
+      getSelection()?.selectAllChildren(el('link'));
+    }
+  });
 
   function seatLabel(i: number): [string, string, boolean] {
     if (!session.active) return [displayName(i === 0 ? prefs.name : '', i), i === 0 ? 'Tú, listo' : 'NPC', i === 0];
@@ -276,6 +298,7 @@ async function main(): Promise<void> {
   function fillLobby(): void {
     el('sid2').textContent = session.room ?? sid.textContent;
     el('invite').hidden = !session.active;
+    shareBtn.hidden = !session.active;
     if (session.active) el('link').textContent = inviteLink();
     const begin = el<HTMLButtonElement>('begin');
     const canStart = !session.active || session.isHost;
@@ -383,6 +406,7 @@ async function main(): Promise<void> {
     if (next === 'menu') match = null;
     if (next !== 'menu') showNetMsg('');
     if (next === 'lobby') {
+      el('lobby').classList.remove('manual');
       fillLobby();
       el('begin').focus({ preventScroll: true });
     }
