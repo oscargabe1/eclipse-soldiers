@@ -33,6 +33,8 @@ Una partida completa y divertida en el navegador, en la computadora de Oscar: un
 
 Si la ventana pierde el foco, se sueltan todas las teclas y se cierra el marcador.
 
+Durante la partida el mouse queda capturado en el juego (Pointer Lock) y se dibuja una mira propia, para que el cursor no salga de la ventana. Si el navegador lo suelta (Esc, cambio de ventana), se abre la Pausa; Continuar lo vuelve a capturar. Si no se puede capturar, el siguiente clic en el juego lo captura sin disparar.
+
 ## 4. Valores
 Los marcados con (Oscar) los decidió él. Los demás son los de la demo y se pueden ajustar jugando.
 

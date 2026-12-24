@@ -321,7 +321,10 @@ async function main(): Promise<void> {
       fillLobby();
       el('begin').focus({ preventScroll: true });
     }
-    if (next === 'play') canvas.focus({ preventScroll: true });
+    if (next === 'play') {
+      canvas.focus({ preventScroll: true });
+      controls.lock();
+    } else controls.unlock();
     if (next === 'pause') el('cont').focus({ preventScroll: true });
   }
 
@@ -354,6 +357,10 @@ async function main(): Promise<void> {
   });
   // Si la ventana pierde el foco se sueltan las teclas (Controls) y se cierra el marcador.
   window.addEventListener('blur', () => (board = false));
+  // Si el navegador suelta el mouse durante la partida (Esc, cambio de ventana), se pausa.
+  controls.onUnlock = () => {
+    if (phase === 'play') go('pause');
+  };
 
   if (import.meta.env.DEV) {
     Object.assign(window, { __game: { renderer, sfx, music, get match() { return match; }, get phase() { return phase; }, get winT() { return winT; } } });
@@ -402,6 +409,7 @@ async function main(): Promise<void> {
         board: phase === 'play' && board,
         snap,
         win: phase === 'win' ? { t: winT, champion: m.state.winner! } : undefined,
+        cursor: phase === 'play' && controls.locked ? { x: controls.mouseX, y: controls.mouseY } : undefined,
       });
       snap = false;
     }
