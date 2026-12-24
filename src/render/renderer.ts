@@ -2,7 +2,8 @@ import { BLACK, BULLET_SPEED, EDGE, GOAL, PLAYER_SLOTS, SHIELD_RADIUS as R, WHIT
 import type { Bullet, GameState, SimEvent, Soldier } from '../sim/types';
 import type { Assets } from './assets';
 import { context } from './assets';
-import { Camera, fitView, type View } from './camera';
+import type { TouchPad } from '../input/touch';
+import { Camera, fitTouchView, fitView, type View } from './camera';
 import { crosshair, disc } from './draw-utils';
 import { ease, rays } from './eclipse';
 import { drawText, textWidth, tint } from './font';
@@ -11,6 +12,7 @@ import { Effects, HURT_TINT } from './effects';
 import { Rain } from './rain';
 import { drawBoard, drawSmallScore } from './scoreboard';
 import { ring, soldierRing } from './shield';
+import { TouchHud } from './touch-hud';
 
 const TAU = Math.PI * 2;
 const pal = (c: 'white' | 'black') => (c === 'white' ? WHITE : BLACK);
@@ -46,6 +48,8 @@ export interface Frame {
   win?: { t: number; champion: number };
   /** Mira del mouse capturado, en píxeles de la vista. */
   cursor?: { x: number; y: number };
+  /** Modo táctil: palancas y botones en lugar del HUD de teclado. */
+  touch?: TouchPad;
 }
 
 /** Momento en que el ganador se mueve a un lado y entra la tabla. */
@@ -67,6 +71,7 @@ export class Renderer {
   readonly hud = new Hud();
   readonly effects = new Effects();
   readonly rain = new Rain();
+  readonly touchHud = new TouchHud();
   view: View = { width: 640, height: 360, scale: 2 };
   reducedMotion = false;
   private g: CanvasRenderingContext2D;
@@ -78,9 +83,9 @@ export class Renderer {
     this.g = context(canvas);
   }
 
-  /** Ajusta el canvas a la ventana. */
-  resize(screenW: number, screenH: number): void {
-    this.view = fitView(screenW, screenH);
+  /** Ajusta el canvas a la ventana. En modo táctil se ve menos mapa para que todo se vea más grande. */
+  resize(screenW: number, screenH: number, touch = false): void {
+    this.view = touch ? fitTouchView(screenW, screenH) : fitView(screenW, screenH);
     this.canvas.width = this.view.width;
     this.canvas.height = this.view.height;
     this.canvas.style.width = `${this.view.width * this.view.scale}px`;
@@ -140,10 +145,15 @@ export class Renderer {
     for (const p of soldiers) this.soldier(p, false);
     for (const b of bullets) this.bullet(b);
     this.effects.drawParticles(g, state);
+    if (f.touch && !f.win) this.touchHud.aimLine(g, f.touch, me, state.map);
 
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (f.win) {
       this.winOverlay(state, f.win.t, f.win.champion, f.playerId, f.names);
+      return;
+    }
+    if (f.touch) {
+      this.touchHud.draw(g, assets, view, f.touch, this.hud, state, f.names, f.playerId, f.now);
       return;
     }
     this.hud.draw(g, assets, view, state.soldiers[f.playerId]!);

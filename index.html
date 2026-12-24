@@ -2,15 +2,24 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0a09" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Eclipse Soldiers" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Eclipse Soldiers</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Saira:wght@400;600&display=swap" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <div id="safe" aria-hidden="true"></div>
     <div id="stage">
-      <canvas id="game" tabindex="0" aria-label="Eclipse Soldiers. WASD mueve, el mouse apunta, clic dispara, Q cambia munición, E gira el escudo, Espacio golpea, mantener Tab muestra el marcador, M sonido, Escape pausa."></canvas>
+      <canvas id="game" tabindex="0" aria-label="Eclipse Soldiers. WASD mueve, el mouse apunta, clic dispara, Q cambia munición, E gira el escudo, Espacio golpea, mantener Tab muestra el marcador, M sonido, Escape pausa. En pantalla táctil: palanca izquierda para moverte, palanca derecha para apuntar y disparar, y botones de munición, escudo, golpe y pausa."></canvas>
 
       <p id="net-status" role="status" hidden></p>
       <div id="tools" hidden>
@@ -22,11 +31,11 @@
         <div class="panel">
           <h1>Eclipse Soldiers</h1>
           <p>El primero en sumar 60 segundos en la colina gana.</p>
-          <div>
+          <div class="m-name">
             <label for="name">Tu nombre</label>
             <input id="name" maxlength="14" placeholder="Player #1" autocomplete="off" spellcheck="false" />
           </div>
-          <div>
+          <div class="m-id">
             <label for="sid">Id de la sesión</label>
             <code id="sid" class="sid"></code>
             <div class="row">
@@ -34,7 +43,7 @@
               <button id="newid" type="button">Generar otro</button>
             </div>
           </div>
-          <div class="row">
+          <div class="row m-go">
             <button id="play" class="go" type="button">Jugar</button>
             <button id="join-open" type="button">Unirse con un id</button>
           </div>
@@ -74,6 +83,7 @@
         <footer>
           <button id="begin" class="go" type="button">Iniciar partida</button>
           <button id="back" type="button">Volver</button>
+          <button id="share" type="button" hidden>Compartir enlace</button>
         </footer>
       </div>
 

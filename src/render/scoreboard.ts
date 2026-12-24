@@ -16,11 +16,12 @@ export function drawSmallScore(
   state: GameState,
   names: readonly string[],
   playerId: number,
+  x = 12,
+  top = 10,
 ): void {
   byHill(state).forEach((p, i) => {
     const w = 124;
-    const x = 12;
-    const y = 10 + i * 16;
+    const y = top + i * 16;
     const on = state.inside.includes(p.id);
     g.globalAlpha = 0.6;
     g.fillStyle = '#14110f';
@@ -43,6 +44,7 @@ export function drawBoard(
   state: GameState,
   names: readonly string[],
   playerId: number,
+  hint = 'SUELTA TAB PARA CERRAR',
 ): void {
   const w = 380;
   const n = state.soldiers.length;
@@ -79,5 +81,5 @@ export function drawBoard(
     drawText(g, assets, String(p.deaths), cx[2], yy + 3, '#fff', 1, 'r');
     yy += 18;
   });
-  drawText(g, assets, 'SUELTA TAB PARA CERRAR', x + w / 2, yy + 5, '#cdbfa6', 1, 'c');
+  drawText(g, assets, hint, x + w / 2, yy + 5, '#cdbfa6', 1, 'c');
 }

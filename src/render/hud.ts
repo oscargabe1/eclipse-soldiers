@@ -8,8 +8,9 @@ const pal = (s: Soldier) => (s.ammo === 'white' ? WHITE : BLACK);
 
 /** HUD arriba a la derecha: rifle del color de la munición, recargas de Q y E y las 5 barras de vida. */
 export class Hud {
-  private denySwap = 0;
-  private denySpin = 0;
+  /** Tiempo que queda marcado en rojo un intento antes de tiempo. */
+  denySwap = 0;
+  denySpin = 0;
 
   deny(action: 'swap' | 'spin'): void {
     if (action === 'swap') this.denySwap = 0.25;
@@ -61,7 +62,7 @@ export class Hud {
   }
 
   /** Rifle en pixel art; se aplasta un instante al cambiar munición. */
-  private rifle(g: CanvasRenderingContext2D, assets: Assets, x: number, y: number, me: Soldier): void {
+  rifle(g: CanvasRenderingContext2D, assets: Assets, x: number, y: number, me: Soldier): void {
     const C = pal(me);
     const colors: Record<string, string> = { b: C.core, s: C.shade, r: C.rim };
     const swapT = me.swapT;

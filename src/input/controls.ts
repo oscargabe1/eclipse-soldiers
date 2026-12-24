@@ -38,8 +38,12 @@ export class Controls {
     private canvas: HTMLCanvasElement,
     private viewSize: () => { width: number; height: number },
   ) {
-    canvas.addEventListener('pointermove', (e) => this.point(e));
+    // Los dedos van por la entrada táctil (TouchInput), no por aquí.
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch') this.point(e);
+    });
     canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
       this.point(e);
       canvas.focus({ preventScroll: true });
       if (!this.enabled) return;
