@@ -2,6 +2,10 @@ import arcosJson from '../public/assets/mapa-arcos.json';
 import { Music } from './audio/music';
 import { Sfx } from './audio/sfx';
 import { Controls } from './input/controls';
+import { TouchPad } from './input/touch';
+import { TouchInput } from './input/touch-dom';
+import { touchLayout, type Insets } from './input/touch-layout';
+import { TouchMode } from './input/touch-mode';
 import { Match } from './match';
 import { NetMatch } from './net/net-match';
 import { ROOM_ID, type ErrorCode, type SnapMsg } from './net/protocol';
@@ -48,6 +52,9 @@ async function main(): Promise<void> {
   const assets = await loadAssets();
   const renderer = new Renderer(canvas, assets);
   const controls = new Controls(canvas, () => renderer.view);
+  const touchMode = new TouchMode();
+  const pad = new TouchPad();
+  const touchInput = new TouchInput(canvas, pad);
   const map = buildMap(arcosJson as MapJson);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   renderer.reducedMotion = still.matches;
@@ -74,9 +81,59 @@ async function main(): Promise<void> {
   let snap = false;
   let winT = 0;
 
-  const fit = () => renderer.resize(stage.clientWidth, stage.clientHeight);
+  /**
+   * Ajusta el escenario a la ventana. En modo táctil, si el teléfono está vertical fuera del inicio, el escenario
+   * se gira 90° para jugar en horizontal (Safari en iPhone no deja bloquear la orientación).
+   */
+  const safe = el('safe');
+  const fit = () => {
+    const touch = touchMode.active;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rot = touch && vh > vw && phase !== 'menu';
+    touchInput.rotated = rot;
+    stage.classList.toggle('rot', rot);
+    let w = stage.clientWidth;
+    let h = stage.clientHeight;
+    if (touch) {
+      w = rot ? vh : vw;
+      h = rot ? vw : vh;
+      stage.style.width = `${w}px`;
+      stage.style.height = `${h}px`;
+      stage.style.transform = rot ? `translateX(${vw}px) rotate(90deg)` : '';
+    } else stage.style.width = stage.style.height = stage.style.transform = '';
+    // Área segura (muesca, barra de inicio), girada junto con el escenario.
+    const c = getComputedStyle(safe);
+    const v = (side: 'Top' | 'Right' | 'Bottom' | 'Left') => parseFloat(c[`padding${side}`]) || 0;
+    const inset: Insets = rot
+      ? { top: v('Right'), right: v('Bottom'), bottom: v('Left'), left: v('Top') }
+      : { top: v('Top'), right: v('Right'), bottom: v('Bottom'), left: v('Left') };
+    for (const [k, px] of Object.entries(inset)) stage.style.setProperty(`--safe-${k}`, `${px}px`);
+    stage.classList.toggle('short', touch && h < 350);
+    renderer.resize(w, h, touch);
+    pad.setLayout(touchLayout(w, h, inset), renderer.view.scale);
+  };
   new ResizeObserver(fit).observe(stage);
-  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  touchMode.onChange = () => {
+    pad.releaseAll();
+    controls.releaseAll();
+    fit();
+  };
+  pad.onButton = (id) => {
+    if (id === 'pause' && phase === 'play') go('pause');
+  };
+
+  /** Android: pantalla completa y horizontal al empezar. Puede fallar o no existir (iPhone): se sigue sin ella. */
+  const growFullscreen = () => {
+    if (!touchMode.active || document.fullscreenElement) return;
+    const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    document.documentElement
+      .requestFullscreen?.({ navigationUI: 'hide' })
+      .then(() => orientation?.lock?.('landscape'))
+      .catch(() => {});
+  };
 
   // --- Inicio ---
   const nameInput = el<HTMLInputElement>('name');
@@ -87,7 +144,10 @@ async function main(): Promise<void> {
   el('newid').addEventListener('click', () => (sid.textContent = newSessionId()));
   el('copy').addEventListener('click', (e) => copyText(e.currentTarget as HTMLButtonElement, sid));
   el('copy2').addEventListener('click', (e) => copyText(e.currentTarget as HTMLButtonElement, el('sid2')));
-  el('play').addEventListener('click', () => void hostRoom());
+  el('play').addEventListener('click', () => {
+    growFullscreen();
+    void hostRoom();
+  });
 
   // --- En línea ---
   const netMsg = el('net-msg');
@@ -161,7 +221,10 @@ async function main(): Promise<void> {
     joinBox.hidden = false;
     joinId.focus();
   });
-  el('join-go').addEventListener('click', () => void joinRoom(joinId.value));
+  el('join-go').addEventListener('click', () => {
+    growFullscreen();
+    void joinRoom(joinId.value);
+  });
   joinId.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') void joinRoom(joinId.value);
   });
@@ -311,6 +374,8 @@ async function main(): Promise<void> {
     phase = next;
     board = false;
     controls.enabled = next === 'play';
+    touchInput.enabled = next === 'play';
+    pad.releaseAll();
     music.setDucked(next === 'pause');
     if (next !== 'play') controls.releaseAll();
     el('tools').hidden = next !== 'play';
@@ -323,9 +388,10 @@ async function main(): Promise<void> {
     }
     if (next === 'play') {
       canvas.focus({ preventScroll: true });
-      controls.lock();
+      if (!touchMode.active) controls.lock();
     } else controls.unlock();
-    if (next === 'pause') el('cont').focus({ preventScroll: true });
+    if (next === 'pause' && !touchMode.active) el('cont').focus({ preventScroll: true });
+    fit();
   }
 
   function startMatch(): void {
@@ -361,6 +427,19 @@ async function main(): Promise<void> {
   controls.onUnlock = () => {
     if (phase === 'play') go('pause');
   };
+  // Celular: al ocultar la pestaña o salir de pantalla completa se pausa la partida local
+  // (en línea solo se sueltan los controles, eso lo hace TouchInput). Al volver se reanuda el audio.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) sfx.unlock();
+    else if (touchMode.active && phase === 'play' && !(match instanceof NetMatch)) go('pause');
+  });
+  let wasFullscreen = false;
+  document.addEventListener('fullscreenchange', () => {
+    const now = !!document.fullscreenElement;
+    if (wasFullscreen && !now && touchMode.active && phase === 'play') go('pause');
+    wasFullscreen = now;
+    fit();
+  });
 
   if (import.meta.env.DEV) {
     Object.assign(window, { __game: { renderer, sfx, music, get match() { return match; }, get phase() { return phase; }, get winT() { return winT; } } });
@@ -379,7 +458,12 @@ async function main(): Promise<void> {
       const online = m instanceof NetMatch;
       if (phase === 'play' || (online && phase === 'pause')) {
         const me = m.state.soldiers[m.playerId]!;
-        const take = () => (phase === 'play' ? controls.take(me, renderer.camera.x, renderer.camera.y) : { ...IDLE_INPUT, aim: me.angle });
+        const take = () =>
+          phase !== 'play'
+            ? { ...IDLE_INPUT, aim: me.angle }
+            : touchMode.active
+              ? pad.take(me)
+              : controls.take(me, renderer.camera.x, renderer.camera.y);
         const events = m instanceof NetMatch ? m.advance(dt, take, now / 1000) : m.advance(dt, take);
         renderer.onEvents(events, m.state, m.playerId);
         sfx.onEvents(events, m.state.soldiers, me.x, me.y);
@@ -407,9 +491,10 @@ async function main(): Promise<void> {
         dt: phase === 'play' || phase === 'win' ? dt : 0,
         now: t,
         board: phase === 'play' && board,
+        touch: touchMode.active ? pad : undefined,
         snap,
         win: phase === 'win' ? { t: winT, champion: m.state.winner! } : undefined,
-        cursor: phase === 'play' && controls.locked ? { x: controls.mouseX, y: controls.mouseY } : undefined,
+        cursor: phase === 'play' && controls.locked && !touchMode.active ? { x: controls.mouseX, y: controls.mouseY } : undefined,
       });
       snap = false;
     }

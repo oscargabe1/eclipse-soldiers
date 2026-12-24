@@ -139,3 +139,47 @@ export const AMBIENCE: keyof typeof AMBIENCES = 'tormenta';
 // Cámara
 export const PIXEL_SCALE = 2;
 export const CAMERA_FOLLOW = 9;
+
+// Celular y tableta (docs/MOVIL.md). Solo los usa la entrada táctil y su dibujo: no son reglas.
+// Las medidas van en px de CSS para una pantalla horizontal de 390 px de alto y se multiplican
+// por clamp(alto / 390, scaleMin, scaleMax).
+export const TOUCH = {
+  /** Acomodo de los botones. Solo existe A (Arco). */
+  layout: 'A',
+  /** Px del juego que se ven de alto en modo táctil. */
+  view: 360,
+  baseHeight: 390,
+  scaleMin: 0.84,
+  scaleMax: 1.2,
+  stickRadius: 58,
+  knobRadius: 25,
+  /** Separación de las palancas a la orilla, después del área segura. */
+  margin: 22,
+  /** Distancia del centro de la palanca derecha al centro de cada botón. */
+  orbit: 104,
+  /** Ángulo desde el centro de la palanca derecha (0 = derecha, 90 = arriba) y radio de cada botón. */
+  buttons: {
+    swap: { angle: 177, radius: 30 },
+    spin: { angle: 132, radius: 28 },
+    melee: { angle: 87, radius: 28 },
+  },
+  /** Botón de pausa: no se escala. */
+  pauseRadius: 19,
+  /** Zona táctil extra alrededor de los botones y de la palanca derecha. */
+  hitButton: 9,
+  hitRightStick: 26,
+  /** Zonas muertas, en fracción del radio. */
+  deadMove: 0.22,
+  deadAim: 0.3,
+  /** La palanca izquierda nace en el 45% izquierdo y por debajo del 28% superior. */
+  moveZoneRight: 0.45,
+  moveZoneTop: 0.28,
+  /** Un disparo cada tantos segundos mientras se apunta con la palanca derecha. */
+  fireEvery: 0.25,
+  /** Opacidad de las palancas en reposo; en uso sube a ×1.35 y los botones van a +0.2. */
+  opacity: 0.55,
+  /** Largo de la línea de puntos al apuntar, en px del juego. */
+  aimLine: 230,
+  /** Vibración al tocar un botón, en ms. */
+  vibrate: 14,
+} as const;

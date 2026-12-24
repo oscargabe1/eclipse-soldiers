@@ -1,4 +1,4 @@
-import { CAMERA_FOLLOW, EDGE, PIXEL_SCALE, WORLD_H, WORLD_W } from '../sim/config';
+import { CAMERA_FOLLOW, EDGE, PIXEL_SCALE, TOUCH, WORLD_H, WORLD_W } from '../sim/config';
 
 export interface View {
   /** Tamaño visible en píxeles del juego. */
@@ -12,6 +12,16 @@ export interface View {
 export function fitView(screenW: number, screenH: number): View {
   const scale =
     screenW < 800 ? screenW / 400 : Math.max(PIXEL_SCALE, screenW / (WORLD_W + 2 * EDGE), screenH / (WORLD_H + 2 * EDGE));
+  return {
+    scale,
+    width: Math.min(WORLD_W + 2 * EDGE, Math.ceil(screenW / scale)),
+    height: Math.min(WORLD_H + 2 * EDGE, Math.ceil(screenH / scale)),
+  };
+}
+
+/** Modo táctil: se ven `TOUCH.view` px del juego de alto y a lo ancho lo que quepa, sin pasar del mapa. */
+export function fitTouchView(screenW: number, screenH: number): View {
+  const scale = Math.max(screenH / TOUCH.view, screenW / (WORLD_W + 2 * EDGE), screenH / (WORLD_H + 2 * EDGE));
   return {
     scale,
     width: Math.min(WORLD_W + 2 * EDGE, Math.ceil(screenW / scale)),
