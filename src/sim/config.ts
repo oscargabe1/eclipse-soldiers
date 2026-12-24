@@ -68,10 +68,33 @@ export const PUSH_STOP_SPEED = 8;
 // Reaparición
 export const SPAWN_FREE_DISTANCE = 260;
 
-// NPC (etapa 2)
+// NPC
 export const NPC_SIGHT = 430;
 export const NPC_TURN_RATE = 5;
 export const NPC_AIM_ERROR = 0.2;
+/** Probabilidad de elegir un destino dentro de la colina. */
+export const NPC_HILL_CHANCE = 0.65;
+/** Radio dentro de la colina donde eligen su destino. */
+export const NPC_HILL_SPREAD = 95;
+export const NPC_ARRIVE = 26;
+export const NPC_REST_MIN = 0.6;
+export const NPC_REST_MAX = 2.6;
+export const NPC_RETARGET_MIN = 5;
+export const NPC_RETARGET_MAX = 10;
+/** Cada cuánto revisan a quién apuntar. */
+export const NPC_LOOK_EVERY = 0.3;
+export const NPC_FIRE_MIN = 0.5;
+export const NPC_FIRE_MAX = 1.4;
+/** Solo disparan si su mira está a menos de este ángulo del objetivo. */
+export const NPC_FIRE_CONE = 0.25;
+/** Probabilidad de cambiar al color que sí entra en el escudo de enfrente. */
+export const NPC_SWAP_CHANCE = 0.6;
+export const NPC_MELEE_RANGE = 80;
+/** Golpes por segundo, en promedio, cuando alguien está cerca. */
+export const NPC_MELEE_RATE = 3;
+export const NPC_MELEE_PAUSE = 1.6;
+/** Giros del escudo por segundo, en promedio, mientras pelean. */
+export const NPC_SPIN_RATE = 0.12;
 
 // Jugadores: lugar, nombre por defecto, sprite y color de marcador.
 export interface PlayerSlot {

@@ -12,6 +12,8 @@ export class Controls {
   private swap = false;
   private spin = false;
   private melee = false;
+  /** Solo durante la partida: fuera de ella no se guardan teclas ni se bloquea nada. */
+  enabled = false;
   /** Mouse en píxeles del juego, relativo a la vista. */
   mouseX = 0;
   mouseY = 0;
@@ -24,7 +26,7 @@ export class Controls {
     canvas.addEventListener('pointerdown', (e) => {
       this.point(e);
       canvas.focus({ preventScroll: true });
-      if (e.button === 0) this.fire = true; // un disparo por clic
+      if (this.enabled && e.button === 0) this.fire = true; // un disparo por clic
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keydown', (e) => this.keyDown(e));
@@ -49,7 +51,8 @@ export class Controls {
   }
 
   private keyDown(e: KeyboardEvent): void {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLInputElement) return;
     const k = e.key.toLowerCase();
     if (MOVE_KEYS.has(k)) {
       this.held.add(k);
@@ -57,7 +60,7 @@ export class Controls {
       return;
     }
     if (e.repeat) {
-      if (k === ' ' || k === 'tab') e.preventDefault();
+      if (k === ' ') e.preventDefault();
       return;
     }
     if (k === 'q') this.swap = true;
@@ -65,7 +68,7 @@ export class Controls {
     else if (k === ' ') {
       this.melee = true;
       e.preventDefault();
-    } else if (k === 'tab') e.preventDefault();
+    }
   }
 
   /** Entrada para un paso. `cameraX/Y` convierten el mouse a coordenadas del mundo. */

@@ -5,12 +5,14 @@ import { AMBIENCE, AMBIENCES, PLAYER_SLOTS } from '../sim/config';
 /** Todas las imágenes se cargan por nombre desde aquí. */
 const BASE = `${import.meta.env.BASE_URL}assets/`;
 
+export const imageUrl = (name: string) => `${BASE}${name}.png`;
+
 export function loadImage(name: string): Promise<HTMLImageElement> {
   return new Promise((ok, fail) => {
     const img = new Image();
     img.onload = () => ok(img);
     img.onerror = () => fail(new Error(`No se pudo cargar ${name}`));
-    img.src = `${BASE}${name}.png`;
+    img.src = imageUrl(name);
   });
 }
 

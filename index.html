@@ -4,11 +4,99 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Eclipse Soldiers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Saira:wght@400;600&display=swap" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="stage">
-      <canvas id="game" tabindex="0" aria-label="Eclipse Soldiers. WASD mueve, el mouse apunta, clic dispara, Q cambia munición, E gira el escudo, Espacio golpea."></canvas>
+      <canvas id="game" tabindex="0" aria-label="Eclipse Soldiers. WASD mueve, el mouse apunta, clic dispara, Q cambia munición, E gira el escudo, Espacio golpea, mantener Tab muestra el marcador, M sonido, Escape pausa."></canvas>
+
+      <div id="tools" hidden>
+        <button id="pause-btn" type="button">Pausa (Esc)</button>
+        <button id="sound-btn" type="button">Sonido: sí (M)</button>
+      </div>
+
+      <div class="ov" id="menu" hidden>
+        <div class="panel">
+          <h1>Eclipse Soldiers</h1>
+          <p>El primero en sumar 60 segundos en la colina gana.</p>
+          <div>
+            <label for="name">Tu nombre</label>
+            <input id="name" maxlength="14" placeholder="Player #1" autocomplete="off" spellcheck="false" />
+          </div>
+          <div>
+            <label for="sid">Id de la sesión</label>
+            <code id="sid" class="sid"></code>
+            <div class="row">
+              <button id="copy" type="button">Copiar id</button>
+              <button id="newid" type="button">Generar otro</button>
+            </div>
+          </div>
+          <div class="row">
+            <button id="play" class="go" type="button">Jugar</button>
+            <button type="button" disabled>Unirse con un id</button>
+          </div>
+          <p class="note">Por ahora juegas contra 3 NPC. Unirse con un id llegará con el multijugador en línea.</p>
+        </div>
+      </div>
+
+      <div class="ov" id="lobby" hidden>
+        <header>
+          <div>
+            <h2>Sala de espera</h2>
+            <p>Gana el primero en sumar 60 segundos en la colina.</p>
+          </div>
+          <div class="idb">
+            <code id="sid2" class="sid"></code>
+            <button id="copy2" type="button">Copiar id</button>
+          </div>
+        </header>
+        <div id="seats"></div>
+        <div class="side">
+          <img id="lobby-map" width="1736" height="1160" alt="Mapa Arcos" />
+          <b>Mapa: Arcos</b>
+        </div>
+        <footer>
+          <button id="begin" class="go" type="button">Iniciar partida</button>
+          <button id="back" type="button">Volver</button>
+        </footer>
+      </div>
+
+      <div class="ov" id="pause" hidden>
+        <div class="panel">
+          <h2>Pausa</h2>
+          <div class="row">
+            <button id="cont" class="go" type="button">Continuar</button>
+            <button id="quit" type="button">Salir al inicio</button>
+          </div>
+          <div class="vol">
+            <label for="vol-music">Música <output id="vol-music-out"></output></label>
+            <input id="vol-music" type="range" min="0" max="100" step="1" />
+            <label for="vol-fx">Efectos <output id="vol-fx-out"></output></label>
+            <input id="vol-fx" type="range" min="0" max="100" step="1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ov" id="win" hidden>
+        <div class="panel">
+          <header>
+            <h2 id="win-title"></h2>
+            <p id="win-text"></p>
+          </header>
+          <table>
+            <thead>
+              <tr><th></th><th>Jugador</th><th>Segundos</th><th>Bajas</th><th>Muertes</th></tr>
+            </thead>
+            <tbody id="win-rows"></tbody>
+          </table>
+          <div class="row">
+            <button id="again" class="go" type="button">Jugar otra vez</button>
+            <button id="home" type="button">Volver al inicio</button>
+          </div>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

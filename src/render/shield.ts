@@ -5,13 +5,19 @@ import { context, makeCanvas } from './assets';
 import { hexToRgb } from './draw-utils';
 
 const TAU = Math.PI * 2;
-const cache = new Map<number, { key: string; canvas: HTMLCanvasElement }>();
+const cache = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
 
-/** Imagen del escudo de dos mitades (`ring` de la demo), 128 x 128 centrada en el soldado. */
-export function ring(p: Soldier, angle = shieldAngle(p)): HTMLCanvasElement {
+/** Escudo de un soldado en la partida. */
+export const soldierRing = (p: Soldier) => ring(`s${p.id}`, shieldAngle(p));
+
+/**
+ * Imagen del escudo de dos mitades (`ring` de la demo), 128 x 128 centrada en el soldado.
+ * `slot` identifica la caché: cada escudo que se dibuja a la vez necesita la suya.
+ */
+export function ring(slot: string, angle: number): HTMLCanvasElement {
   const key = angle.toFixed(2);
-  let entry = cache.get(p.id);
-  if (!entry) cache.set(p.id, (entry = { key: '', canvas: makeCanvas(128, 128) }));
+  let entry = cache.get(slot);
+  if (!entry) cache.set(slot, (entry = { key: '', canvas: makeCanvas(128, 128) }));
   if (entry.key === key) return entry.canvas;
   entry.key = key;
   const q = context(entry.canvas);
