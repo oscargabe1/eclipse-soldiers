@@ -8,14 +8,15 @@ import { touchLayout, type Insets } from './input/touch-layout';
 import { TouchMode } from './input/touch-mode';
 import { Match } from './match';
 import { NetMatch } from './net/net-match';
-import { ROOM_ID, type ErrorCode, type SnapMsg } from './net/protocol';
+import { type ErrorCode, type SnapMsg } from './net/protocol';
 import { Session, type EnterResult } from './net/session';
 import { imageUrl, loadAssets } from './render/assets';
 import { Renderer, WIN_TABLE_AT } from './render/renderer';
 import { byHill } from './render/scoreboard';
-import { newSessionId } from './session/id';
+import { newSessionId, normalizeRoomId } from './session/id';
 import { AMBIENCE, AMBIENCES, GOAL, PLAYER_SLOTS } from './sim/config';
 import { buildMap, type MapJson } from './sim/map';
+import { pickNpcNames } from './sim/names';
 import { IDLE_INPUT } from './sim/types';
 import { displayName } from './ui/names';
 import { prefs } from './ui/prefs';
@@ -36,13 +37,6 @@ const NET_ERRORS: Record<ErrorCode | 'offline', string> = {
   busy: 'El servidor está lleno. Intenta más tarde.',
   offline: 'No se encontró el servidor de partidas.',
 };
-
-/** Acepta el id con o sin guiones, en minúsculas o con espacios. */
-function normalizeRoomId(raw: string): string | null {
-  const c = raw.toUpperCase().replace(/[^0-9A-Z]/g, '');
-  const id = c.match(/.{1,4}/g)?.join('-') ?? '';
-  return ROOM_ID.test(id) ? id : null;
-}
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -77,6 +71,8 @@ async function main(): Promise<void> {
   /** El servidor anunció el inicio y falta el primer estado. */
   let awaitingStart = false;
   let names: string[] = [];
+  /** Nombres de los NPC en partida local, por lugar. Se sortean al pulsar Jugar. */
+  let npcNames: string[] = [];
   let board = false;
   let snap = false;
   let winT = 0;
@@ -190,6 +186,8 @@ async function main(): Promise<void> {
   const setHash = (room: string | null) => history.replaceState(null, '', room ? `#${room}` : location.pathname + location.search);
 
   async function hostRoom(): Promise<void> {
+    // Nombres para la partida local (sin servidor); en línea los pone el servidor.
+    npcNames = ['', ...pickNpcNames(PLAYER_SLOTS.length - 1, (n) => crypto.getRandomValues(new Uint32Array(1))[0]! % n)];
     showNetMsg('');
     busy(true);
     let r: EnterResult = await session.enter(sid.textContent ?? '', prefs.name, true);
@@ -206,7 +204,7 @@ async function main(): Promise<void> {
 
   async function joinRoom(raw: string): Promise<void> {
     const id = normalizeRoomId(raw);
-    if (!id) return showNetMsg('Ese id no es válido: son 24 letras y números en grupos de 4.');
+    if (!id) return showNetMsg('Ese id no es válido: son 4 letras o números.');
     showNetMsg('');
     busy(true);
     const r = await session.enter(id, prefs.name, false);
@@ -285,11 +283,13 @@ async function main(): Promise<void> {
     }
   });
 
+  const localName = (i: number) => (i === 0 ? displayName(prefs.name, 0) : (npcNames[i] ?? displayName('', i)));
+
   function seatLabel(i: number): [string, string, boolean] {
-    if (!session.active) return [displayName(i === 0 ? prefs.name : '', i), i === 0 ? 'Tú, listo' : 'NPC', i === 0];
+    if (!session.active) return [localName(i), i === 0 ? 'Tú, listo' : 'NPC', i === 0];
     const seat = session.seats[i];
     const host = i === session.host ? ' (anfitrión)' : '';
-    if (!seat) return [PLAYER_SLOTS[i]?.name ?? '', 'NPC', false];
+    if (!seat) return ['', 'NPC', false];
     if (i === session.you) return [seat.name, `Tú, listo${host}`, true];
     if (!seat.human) return [seat.name, 'NPC', false];
     return [seat.name, (seat.connected ? 'Conectado' : 'Reconectando…') + host, seat.connected];
@@ -419,7 +419,7 @@ async function main(): Promise<void> {
   }
 
   function startMatch(): void {
-    names = PLAYER_SLOTS.map((_, i) => displayName(i === 0 ? prefs.name : '', i));
+    names = PLAYER_SLOTS.map((_, i) => localName(i));
     match = new Match(map, crypto.getRandomValues(new Uint32Array(1))[0]!);
     renderer.effects.clear();
     snap = true;

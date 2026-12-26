@@ -19,6 +19,7 @@ import {
   type WireInput,
 } from '../src/net/protocol';
 import { PLAYER_SLOTS, TICK } from '../src/sim/config';
+import { pickNpcNames } from '../src/sim/names';
 import { createGame, step } from '../src/sim/step';
 import { IDLE_INPUT, type GameMap, type GameState, type Input, type SimEvent } from '../src/sim/types';
 import { displayName } from '../src/ui/names';
@@ -107,6 +108,8 @@ export class Room {
   private brains = new Map<number, NpcBrain>();
   private events: [number, SimEvent][] = [];
   private seed = 0;
+  /** Nombre de NPC de cada lugar, sorteado al crear la sala. */
+  readonly npcNames = pickNpcNames(SEATS, randomInt);
   /** Momento en que la sala quedó sin personas conectadas, o null. */
   emptySince: number | null = null;
 
@@ -269,7 +272,7 @@ export class Room {
     return {
       t: 'lobby',
       seats: this.seats.map((m, i) =>
-        m ? { name: m.name, human: true, connected: m.peer !== null } : { name: PLAYER_SLOTS[i]!.name, human: false, connected: false },
+        m ? { name: m.name, human: true, connected: m.peer !== null } : { name: this.npcNames[i]!, human: false, connected: false },
       ),
       host: this.host,
       playing: this.playing,

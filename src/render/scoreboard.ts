@@ -9,7 +9,7 @@ import { drawText } from './font';
 const color = (s: Soldier) => PLAYER_SLOTS[s.id]?.color ?? '#fff';
 export const byHill = (state: GameState) => [...state.soldiers].sort((a, b) => b.hill - a.hill || a.id - b.id);
 
-/** Marcador pequeño: arriba a la izquierda, a la altura del rifle, 60% de opacidad. Nombre y segundos. */
+/** Marcador pequeño: arriba a la izquierda, a la altura del rifle, 60% de opacidad. Nombre y puntos (segundos en la colina). */
 export function drawSmallScore(
   g: CanvasRenderingContext2D,
   assets: Assets,
@@ -36,7 +36,7 @@ export function drawSmallScore(
   g.globalAlpha = 1;
 }
 
-/** Marcador de Tab: tabla con jugador, segundos, bajas y muertes. */
+/** Marcador de Tab: tabla con jugador, puntos, bajas y muertes. */
 export function drawBoard(
   g: CanvasRenderingContext2D,
   assets: Assets,
@@ -58,7 +58,7 @@ export function drawBoard(
   g.fillStyle = '#f0a92c';
   g.fillRect(x - 1, y - 1, w + 2, 20);
   drawText(g, assets, 'JUGADOR', x + 30, y + 4, '#14110f');
-  drawText(g, assets, 'SEGUNDOS', cx[0], y + 4, '#14110f', 1, 'r');
+  drawText(g, assets, 'PUNTOS', cx[0], y + 4, '#14110f', 1, 'r');
   drawText(g, assets, 'BAJAS', cx[1], y + 4, '#14110f', 1, 'r');
   drawText(g, assets, 'MUERTES', cx[2], y + 4, '#14110f', 1, 'r');
   let yy = y + 22;

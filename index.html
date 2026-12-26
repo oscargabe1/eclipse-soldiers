@@ -50,12 +50,12 @@
           <div id="join" hidden>
             <label for="join-id">Id de la sala a la que te invitaron</label>
             <div class="row">
-              <input id="join-id" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" />
+              <input id="join-id" maxlength="8" placeholder="XXXX" autocomplete="off" spellcheck="false" />
               <button id="join-go" class="go" type="button">Entrar</button>
             </div>
           </div>
           <p id="net-msg" class="err" role="alert" hidden></p>
-          <p class="note">Jugar crea una sala: invita con el enlace de la sala de espera. Los lugares vacíos los ocupan NPC. Sin servidor de partidas juegas contra 3 NPC.</p>
+          <p class="note">Juega en línea con hasta 3 amigos. Comparte el enlace de tu sala; los lugares vacíos se completan con NPC.</p>
         </div>
       </div>
 
@@ -111,7 +111,7 @@
           </header>
           <table>
             <thead>
-              <tr><th></th><th>Jugador</th><th>Segundos</th><th>Bajas</th><th>Muertes</th></tr>
+              <tr><th></th><th>Jugador</th><th>Puntos</th><th>Bajas</th><th>Muertes</th></tr>
             </thead>
             <tbody id="win-rows"></tbody>
           </table>

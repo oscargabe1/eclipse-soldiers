@@ -94,7 +94,7 @@ Sencillos a propósito. No necesitan ser buenos.
 
 ## 8. Pantallas
 1. **Inicio:** título, nombre del jugador (vacío = "Player #1", máximo 14 caracteres, se recuerda en localStorage), id de sesión con botones Copiar y Generar otro, botón Jugar (abre la sala de espera) y "Unirse con un id" desactivado.
-2. **Sala de espera:** a la izquierda, lista de 4 lugares con soldado, nombre y estado. A la derecha, la imagen del mapa. También muestra el id con botón Copiar y los botones Iniciar partida y Volver. En el MVP el primer lugar es del jugador ("Tú, listo") y los otros tres son NPC: Halcón, Cobra y Nube_7. El botón "Simular invitado" de la demo no va en el MVP.
+2. **Sala de espera:** a la izquierda, lista de 4 lugares con soldado, nombre y estado. A la derecha, la imagen del mapa. También muestra el id con botón Copiar y los botones Iniciar partida y Volver. En el MVP el primer lugar es del jugador ("Tú, listo") y los otros tres son NPC con nombres sorteados sin repetir de `NPC_NAMES` en `config.ts` (Ghost, Viper, Noob, Smoke, Falcon, Lobo, Jeff, Charlie, Rambo, Arnie). El botón "Simular invitado" de la demo no va en el MVP.
 3. **Juego.**
 4. **Pausa:** Continuar, Salir al inicio y dos controles de volumen, música y efectos.
 5. **Marcador (Tab):** tabla ordenada por segundos, con jugador, segundos, bajas y muertes.
@@ -105,7 +105,7 @@ Sencillos a propósito. No necesitan ser buenos.
    - Un clic o una tecla adelanta la animación. Con `prefers-reduced-motion` se pasa directo a la tabla.
 
 ## 9. Id de sesión
-- 24 caracteres al azar en grupos de 4, por ejemplo `F2TG-AA76-5NT6-RE91-EC4M-WXH4`. Alfabeto de 32 símbolos sin I, L, O ni U: `0123456789ABCDEFGHJKMNPQRSTVWXYZ`. Se genera con `crypto.getRandomValues` (120 bits, imposible de adivinar).
+- 4 caracteres al azar, por ejemplo `7KQ2`, fácil de dictar y escribir. Alfabeto de 32 símbolos sin I, L, O ni U: `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (unas 1 M combinaciones). Se genera con `crypto.getRandomValues`. Al escribirlo no importan mayúsculas, espacios ni guiones; I y L cuentan como 1 y O como 0.
 - En el MVP solo se muestra y se copia. No conecta con nada.
 
 Más adelante el id será el nombre de una sala en un servidor. El plan está en `docs/MULTIJUGADOR.md`; no lo construyas todavía. Por eso en el MVP la simulación no toca la pantalla y los NPC producen los mismos `Input` que una persona.
@@ -117,9 +117,9 @@ En `public/assets/`:
 | Lugar | Archivo | Color en marcadores |
 |---|---|---|
 | 1, jugador | `soldado-mostaza.png` | `#d9ae55` |
-| 2, Halcón | `soldado-azul.png` | `#9bbbe0` |
-| 3, Cobra | `soldado-vino.png` | `#d9788a` |
-| 4, Nube_7 | `soldado-agua.png` | `#86c6a2` |
+| 2, NPC | `soldado-azul.png` | `#9bbbe0` |
+| 3, NPC | `soldado-vino.png` | `#d9788a` |
+| 4, NPC | `soldado-agua.png` | `#86c6a2` |
 
 - `rifles.json`: rifle del HUD como cuadrícula de píxeles.
 - `font.png` y `font.json`: fuente de píxeles con acentos para el texto dentro del canvas.

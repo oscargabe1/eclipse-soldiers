@@ -5,7 +5,7 @@
 import type { GameMap, GameState, Input, SimEvent } from '../sim/types';
 
 /** Sube este número cuando cambie un mensaje o una regla de `src/sim/`. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** Ruta del WebSocket en el servidor. */
 export const WS_PATH = '/ws';
@@ -125,7 +125,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Id de sala: los mismos símbolos y forma que `newSessionId`. */
-export const ROOM_ID = /^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){5}$/;
+export const ROOM_ID = /^[0-9A-HJKMNP-TV-Z]{4}$/;
 
 /** Lee un mensaje del navegador. Devuelve null si no es válido. */
 export function parseClientMsg(raw: string): ClientMsg | null {

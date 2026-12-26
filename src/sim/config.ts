@@ -96,18 +96,20 @@ export const NPC_MELEE_PAUSE = 1.6;
 /** Giros del escudo por segundo, en promedio, mientras pelean. */
 export const NPC_SPIN_RATE = 0.12;
 
-// Jugadores: lugar, nombre por defecto, sprite y color de marcador.
+// Jugadores: lugar, sprite y color de marcador.
 export interface PlayerSlot {
-  name: string;
   sprite: string;
   color: string;
 }
 export const PLAYER_SLOTS: readonly PlayerSlot[] = [
-  { name: 'Player #1', sprite: 'soldado-mostaza', color: '#d9ae55' },
-  { name: 'Halcón', sprite: 'soldado-azul', color: '#9bbbe0' },
-  { name: 'Cobra', sprite: 'soldado-vino', color: '#d9788a' },
-  { name: 'Nube_7', sprite: 'soldado-agua', color: '#86c6a2' },
+  { sprite: 'soldado-mostaza', color: '#d9ae55' },
+  { sprite: 'soldado-azul', color: '#9bbbe0' },
+  { sprite: 'soldado-vino', color: '#d9788a' },
+  { sprite: 'soldado-agua', color: '#86c6a2' },
 ];
+
+/** Nombres de NPC. Cada sala sortea los suyos sin repetir. */
+export const NPC_NAMES: readonly string[] = ['Ghost', 'Viper', 'Noob', 'Smoke', 'Falcon', 'Lobo', 'Jeff', 'Charlie', 'Rambo', 'Arnie'];
 
 // Colores de bala y escudo
 export interface Palette {

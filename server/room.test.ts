@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import arcosJson from '../public/assets/mapa-arcos.json';
 import { EMPTY_ROOM_TTL, PROTOCOL_VERSION, RECONNECT_GRACE, type HelloMsg, type ServerMsg } from '../src/net/protocol';
-import { GOAL } from '../src/sim/config';
+import { GOAL, NPC_NAMES } from '../src/sim/config';
 import { buildMap, type MapJson } from '../src/sim/map';
 import { Rooms, type Member, type Room } from './room';
 
 const map = buildMap(arcosJson as MapJson);
-const ROOM = 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF';
+const ROOM = 'AB12';
 
 class FakePeer {
   got: ServerMsg[] = [];
@@ -57,7 +57,10 @@ describe('salas', () => {
     expect(welcome.lan).toEqual(['192.168.1.20']);
     expect(welcome.token).toMatch(/^[0-9a-f]{32}$/);
     const lobby = peers[0]!.last('lobby')!;
-    expect(lobby.seats.map((s) => s.name)).toEqual(['Oscar', 'Invitado0', 'Cobra', 'Nube_7']);
+    expect(lobby.seats.slice(0, 2).map((s) => s.name)).toEqual(['Oscar', 'Invitado0']);
+    const npc = lobby.seats.slice(2).map((s) => s.name);
+    for (const n of npc) expect(NPC_NAMES).toContain(n);
+    expect(new Set(npc).size).toBe(2);
     expect(lobby.seats.map((s) => s.human)).toEqual([true, true, false, false]);
     expect(lobby.host).toBe(0);
   });
