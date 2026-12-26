@@ -1,0 +1,10 @@
+# Caddy recibe a los jugadores en 80/443, saca el certificado HTTPS solo
+# y pasa todo (páginas y WebSocket /ws) al contenedor del juego.
+eclipsesoldiers.io {
+	encode zstd gzip
+	reverse_proxy game:8787
+}
+
+www.eclipsesoldiers.io {
+	redir https://eclipsesoldiers.io{uri} permanent
+}

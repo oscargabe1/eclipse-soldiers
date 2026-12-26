@@ -1,0 +1,31 @@
+# Local:  docker compose up --build            → http://localhost:8787
+# VPS:    docker compose --profile prod up -d --build  → https://eclipsesoldiers.io
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    environment:
+      # En el VPS van en el archivo .env (ver docs/DESPLIEGUE.md). En local quedan vacías.
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    ports:
+      # Solo desde esta máquina. En el VPS el público entra por Caddy (80/443), no por aquí.
+      - "127.0.0.1:8787:8787"
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: [prod]
+    restart: unless-stopped
+    depends_on: [game]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

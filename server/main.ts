@@ -5,7 +5,8 @@
  * - PORT: puerto (8787).
  * - LAG_MS: retraso artificial en cada sentido, para probar (0).
  * - ALLOWED_ORIGINS: lista separada por comas de orígenes aceptados. Vacía = cualquiera (red local).
- * - STATIC=0: no entregar `dist/` (cuando el juego vive en otro lado, como GitHub Pages).
+ * - STATIC=0: no entregar `dist/` (cuando el juego vive en otro lado).
+ * - TRUST_PROXY=1: detrás de un proxy (Caddy), tomar la IP del jugador de `X-Forwarded-For`.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -23,8 +24,9 @@ const PORT = Number(process.env.PORT ?? 8787);
 const LAG_MS = Number(process.env.LAG_MS ?? 0);
 const ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const STATIC = process.env.STATIC !== '0';
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 /** Misma ruta que `base` en vite.config.ts. */
-const BASE = '/eclipse-soldiers/';
+const BASE: string = '/';
 const DIST = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const MAX_PER_IP = 16;
 /** Mensajes por segundo por conexión (60 de `Input` más margen para ráfagas). */
@@ -61,7 +63,7 @@ const TYPES: Record<string, string> = {
 
 async function serveStatic(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://x');
-  if (url.pathname === '/' || url.pathname === BASE.slice(0, -1)) {
+  if (BASE !== '/' && (url.pathname === '/' || url.pathname === BASE.slice(0, -1))) {
     res.writeHead(302, { Location: BASE }).end();
     return;
   }
@@ -103,12 +105,19 @@ const http = createServer((req, res) => void serveStatic(req, res));
 // --- Jugadores ---
 
 const perIp = new Map<string, number>();
+
+/** Detrás de Caddy todas las conexiones llegan desde el proxy: la IP real es la última de `X-Forwarded-For`. */
+function clientIp(req: IncomingMessage): string {
+  const fwd = req.headers['x-forwarded-for'];
+  const last = (Array.isArray(fwd) ? fwd.join(',') : fwd ?? '').split(',').pop()?.trim();
+  return (TRUST_PROXY && last) || req.socket.remoteAddress || '';
+}
 const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_CLIENT_MESSAGE });
 
 http.on('upgrade', (req, socket, head) => {
   const path = new URL(req.url ?? '/', 'http://x').pathname;
   const origin = req.headers.origin ?? '';
-  const ip = req.socket.remoteAddress ?? '';
+  const ip = clientIp(req);
   if (path !== WS_PATH || (ORIGINS.length && !ORIGINS.includes(origin)) || (perIp.get(ip) ?? 0) >= MAX_PER_IP) {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
     socket.destroy();

@@ -8,4 +8,6 @@ Juego de navegador: top-down shooter estilo king of the hill.
 - `LAG_MS=100 npm run lan`: lo mismo, con 100 ms de retraso en cada sentido para probar.
 - `npm run test` y `npm run build`.
 
-Detalles del multijugador en `docs/MULTIJUGADOR.md`.
+- `docker compose up --build`: el juego y el servidor en Docker, en http://localhost:8787.
+
+Detalles del multijugador en `docs/MULTIJUGADOR.md`. Despliegue en el VPS (https://eclipsesoldiers.io) en `docs/DESPLIEGUE.md`.

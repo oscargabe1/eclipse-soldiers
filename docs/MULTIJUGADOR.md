@@ -23,13 +23,14 @@ Todo en este repositorio, para que el juego y el servidor usen siempre las misma
 ## Etapa A: servidor en la computadora de Oscar
 Sirve para jugar con alguien en el mismo Wi-Fi, sin contratar nada.
 - `npm run lan` compila el juego y arranca el servidor. El servidor entrega `dist/` y el WebSocket en `/ws`, en una sola dirección.
-- El servidor escribe en la terminal la dirección de la red local. La sala de espera muestra el enlace listo para compartir: `http://IP-DE-OSCAR:PUERTO/eclipse-soldiers/#ID`.
+- El servidor escribe en la terminal la dirección de la red local. La sala de espera muestra el enlace listo para compartir: `http://IP-DE-OSCAR:PUERTO/#ID`.
 - macOS puede pedir permiso para aceptar conexiones.
 - En una dirección `http://` que no es `localhost`, el navegador bloquea `navigator.clipboard`. El botón Copiar deja el texto seleccionado.
-- Si no hay servidor (por ejemplo en GitHub Pages sin la etapa B), Jugar sigue funcionando contra 3 NPC sin conexión.
+- Si no hay servidor, Jugar sigue funcionando contra 3 NPC sin conexión.
 
 ## Etapa B: servidor en internet
 Sirve para jugar con cualquiera, en cualquier lugar.
+- **Hecho así:** VPS propio con Docker. El mismo servidor de la etapa A entrega el juego y el WebSocket detrás de Caddy (HTTPS) en https://eclipsesoldiers.io. Pasos en `DESPLIEGUE.md`. Lo de abajo es el análisis original.
 - El juego sigue en GitHub Pages. Pages solo entrega archivos: el servidor va en otro hosting, con HTTPS y `wss://`. Una página `https` no puede abrir `ws://`.
 - El juego se compila con `VITE_SERVER_URL=wss://...` para saber a dónde conectarse.
 - El servidor acepta solo conexiones cuyo `Origin` esté en `ALLOWED_ORIGINS` (el dominio de Pages).
